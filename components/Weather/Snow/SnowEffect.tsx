@@ -439,7 +439,7 @@ export default function SnowEffect({ type = 'gentle' }: SnowEffectProps) {
           Using z-index 0 and pointer-events-none so it doesn't block interaction 
           but overlays or underlays correctly. The user will place this in a relative container.
       */}
-      <Canvas camera={{ position: [0, 0, 200], fov: 75 }}>
+      <Canvas dpr={1} gl={{ antialias: false, powerPreference: "low-power" }} camera={{ position: [0, 0, 200], fov: 75 }}>
         <SnowParticles settings={settings} />
       </Canvas>
     </div>

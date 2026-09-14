@@ -1,10 +1,12 @@
 "use client"
 
-import React, { useSyncExternalStore } from 'react';
-import FogEffect from './Fog/FogEffect';
-import RainEffect from './Rain/RainEffect';
-import SnowEffect from './Snow/SnowEffect';
-import { WeatherType as RainWeatherType } from './Rain/rain-utils';
+import dynamic from 'next/dynamic';
+import { useAnimationAllowed } from '@/hooks/useAnimationAllowed';
+import type { WeatherType as RainWeatherType } from './Rain/rain-utils';
+
+const FogEffect = dynamic(() => import('./Fog/FogEffect'), { ssr: false });
+const RainEffect = dynamic(() => import('./Rain/RainEffect'), { ssr: false });
+const SnowEffect = dynamic(() => import('./Snow/SnowEffect'), { ssr: false });
 
 export type WeatherCondition = 'fog' | 'dense-fog' | 'rain' | 'storm' | 'drizzle' | 'snow' | 'gentle-snow' | 'storm-snow' | 'clear' | 'none';
 
@@ -12,18 +14,9 @@ interface WeatherBackgroundProps {
   weather: WeatherCondition;
 }
 
-const emptySubscribe = () => () => {};
-
 export default function WeatherBackground({ weather }: WeatherBackgroundProps) {
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
-
-  if (!isClient || weather === 'none' || weather === 'clear') {
-    return null;
-  }
+  const animationAllowed = useAnimationAllowed();
+  if (!animationAllowed || weather === 'none' || weather === 'clear') return null;
 
   // If Rain, RainEffect handles background because of webgl effects
   if (['rain', 'storm', 'drizzle'].includes(weather)) {

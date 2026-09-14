@@ -145,7 +145,7 @@ export default function FogEffect({ type = 'light' }) {
 
   return (
     <div className="relative h-full w-full">
-      <Canvas
+      <Canvas dpr={1} gl={{ antialias: false, powerPreference: "low-power" }}
         style={{ position: 'absolute', top: 0, left: 0 }}
         camera={{ position: [0, 0, 1], fov: 75 }}
       >

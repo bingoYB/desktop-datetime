@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 
 interface WeatherPanelProps {
   weather: WeatherData | null
+  animate?: boolean
   loading: boolean
   hasLocation: boolean
   isDarkTheme: boolean
@@ -296,6 +297,7 @@ interface WeatherCardProps {
   weather: WeatherData | null
   hasLocation: boolean
   isDarkTheme: boolean
+  animate?: boolean
   sceneOverride?: WeatherScene
 }
 
@@ -304,6 +306,7 @@ export function WeatherCard({
   hasLocation,
   isDarkTheme,
   sceneOverride,
+  animate = true,
 }: WeatherCardProps) {
   const forecast = weather?.forecast ?? []
   const today = weather?.today
@@ -366,7 +369,7 @@ export function WeatherCard({
         />
 
         {/* Animated weather effects overlay */}
-        <WeatherEffects scene={scene} isDarkTheme={isDarkTheme} />
+        {animate && <WeatherEffects scene={scene} isDarkTheme={isDarkTheme} />}
 
         <div className="relative z-10 flex min-h-[90px] sm:min-h-[110px] xl:min-h-[130px] flex-col justify-between gap-2.5 sm:gap-3">
           <div className="flex items-start justify-between gap-2 sm:gap-3">
@@ -476,6 +479,7 @@ function WeatherEmptyState({
 }
 
 export function WeatherPanel({
+  animate = true,
   weather,
   loading,
   hasLocation,
@@ -512,6 +516,7 @@ export function WeatherPanel({
       ) : (
         <>
           <WeatherCard
+            animate={animate}
             weather={weather}
             hasLocation={hasLocation}
             isDarkTheme={isDarkTheme}

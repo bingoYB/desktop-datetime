@@ -12,53 +12,38 @@ export interface ClockState {
   hour24: number
 }
 
-export function useClock(): ClockState {
+export function useClock(precision: "second" | "minute" | "day" = "second"): ClockState {
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
-    let timeoutId: ReturnType<typeof setTimeout> | null = null
-    let intervalId: ReturnType<typeof setInterval> | null = null
+    let timeoutId: ReturnType<typeof setTimeout> | undefined
 
-    // 精确对齐到每秒的000毫秒边缘触发更新，消除时间漂移和跳秒延迟
-    const syncAndStartTimer = () => {
-      if (timeoutId) clearTimeout(timeoutId)
-      if (intervalId) clearInterval(intervalId)
+    const stop = () => clearTimeout(timeoutId)
+    const sync = () => {
+      stop()
+      if (document.visibilityState === "hidden") return
 
-      const update = () => setNow(new Date())
-      update()
-
-      const nowMs = new Date().getMilliseconds()
-      const delay = Math.max(0, 1000 - nowMs)
-
-      timeoutId = setTimeout(() => {
-        update()
-        intervalId = setInterval(update, 1000)
-      }, delay)
+      const current = new Date()
+      setNow(current)
+      // 每次按墙上时间重新对齐；日期用本地午夜，兼容夏令时。
+      const next = precision === "day"
+        ? new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1).getTime()
+        : (Math.floor(current.getTime() / (precision === "minute" ? 60000 : 1000)) + 1)
+          * (precision === "minute" ? 60000 : 1000)
+      timeoutId = setTimeout(sync, Math.max(1, next - Date.now()))
     }
 
-    syncAndStartTimer()
-
-    // 页面切回前台（从休眠唤醒、切换标签页等）时立即校准时间
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        syncAndStartTimer()
-      }
-    }
-
-    const handleFocus = () => {
-      syncAndStartTimer()
-    }
-
-    document.addEventListener("visibilitychange", handleVisibilityChange)
-    window.addEventListener("focus", handleFocus)
-
+    sync()
+    document.addEventListener("visibilitychange", sync)
+    window.addEventListener("focus", sync)
+    window.addEventListener("pageshow", sync)
     return () => {
-      if (timeoutId) clearTimeout(timeoutId)
-      if (intervalId) clearInterval(intervalId)
-      document.removeEventListener("visibilitychange", handleVisibilityChange)
-      window.removeEventListener("focus", handleFocus)
+      stop()
+      document.removeEventListener("visibilitychange", sync)
+      window.removeEventListener("focus", sync)
+      window.removeEventListener("pageshow", sync)
     }
-  }, [])
+  }, [precision])
 
   return useMemo(() => {
     const hour24 = now.getHours()

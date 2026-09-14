@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useMemo } from "react"
+import { useAnimationAllowed } from "@/hooks/useAnimationAllowed"
 import type { WeatherScene } from "@/components/WeatherPanel"
 import "./WeatherEffects.css"
 
@@ -585,6 +586,9 @@ export default function WeatherEffects({
   scene,
   isDarkTheme,
 }: WeatherEffectsProps) {
+  const animationAllowed = useAnimationAllowed()
+  if (!animationAllowed) return null
+
   const effectMap: Record<WeatherScene, React.ReactNode> = {
     sunny: <SunnyEffect />,
     clearNight: <ClearNightEffect />,

@@ -11,7 +11,12 @@ import { useCalendar } from "@/hooks/useCalendar"
 import { useClock } from "@/hooks/useClock"
 import { useWeather } from "@/hooks/useWeather"
 import { cn } from "@/lib/utils"
-import WeatherBackground, { WeatherCondition } from "@/components/Weather/WeatherBackground"
+import dynamic from "next/dynamic"
+import type { WeatherCondition } from "@/components/Weather/WeatherBackground"
+import { useDisplayPreferences } from "@/hooks/useDisplayPreferences"
+import { useAnimationAllowed } from "@/hooks/useAnimationAllowed"
+
+const WeatherBackground = dynamic(() => import("@/components/Weather/WeatherBackground"), { ssr: false })
 
 export function DesktopCalendarClock() {
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -22,9 +27,12 @@ export function DesktopCalendarClock() {
   const [showWeatherBg, setShowWeatherBg] = useState(true)
   const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const clock = useClock()
+  const { powerSaving, showSeconds, setPreference } = useDisplayPreferences()
+  const animationAllowed = useAnimationAllowed()
+  const animateWeather = !powerSaving && animationAllowed
+  const clock = useClock("day")
   const calendar = useCalendar(clock.now)
-  const { weather, loading, hasLocation } = useWeather([clock.date])
+  const { weather, loading, hasLocation } = useWeather([clock.year, clock.month, clock.date])
   const contentPaddingClass = useMemo(() => {
     const paddingMap: Record<ContentPaddingLevel, string> = {
       compact: "p-2 sm:p-2.5 lg:p-2.5 xl:p-3 2xl:p-4",
@@ -107,13 +115,14 @@ export function DesktopCalendarClock() {
   return (
     <>
       <div
+        data-power-saving={powerSaving}
         className={cn(
           "relative min-h-screen overflow-x-hidden overflow-y-auto transition-colors duration-500 lg:h-screen lg:overflow-hidden",
           isDarkTheme ? "bg-[#040712] text-slate-100" : "bg-[#f5efe1] text-slate-900"
         )}
         onClick={handleScreenClick}
       >
-        {showWeatherBg && <WeatherBackground weather={weatherCondition} />}
+        {showWeatherBg && animateWeather && <WeatherBackground weather={weatherCondition} />}
         <div
           aria-hidden="true"
           className={cn(
@@ -150,9 +159,10 @@ export function DesktopCalendarClock() {
                   ? "border-slate-700/80 bg-slate-900/85 hover:bg-slate-800 text-slate-200"
                   : "border-amber-200 bg-white/85 hover:bg-white text-slate-700"
               )}
+              disabled={!animateWeather}
               onClick={() => setShowWeatherBg(prev => !prev)}
               aria-label={showWeatherBg ? "关闭天气背景" : "开启天气背景"}
-              title={showWeatherBg ? "关闭天气背景" : "开启天气背景"}
+              title={!animateWeather ? "省电模式或系统减少动态效果已关闭动效" : showWeatherBg ? "关闭天气背景" : "开启天气背景"}
             >
               {showWeatherBg ? <Cloud className="h-4 w-4 sm:h-5 sm:w-5" /> : <CloudOff className="h-4 w-4 sm:h-5 sm:w-5" />}
             </button>
@@ -197,8 +207,9 @@ export function DesktopCalendarClock() {
             />
 
             <section className="flex flex-col gap-3 sm:gap-4 lg:min-h-0 lg:h-full">
-              <ClockPanel clock={clock} isDarkTheme={isDarkTheme} />
+              <ClockPanel showSeconds={showSeconds} isDarkTheme={isDarkTheme} />
               <WeatherPanel
+                animate={animateWeather}
                 weather={weather ?? null}
                 loading={loading}
                 hasLocation={hasLocation}
@@ -210,6 +221,10 @@ export function DesktopCalendarClock() {
       </div>
 
       <SettingsModal
+        powerSaving={powerSaving}
+        showSeconds={showSeconds}
+        setPowerSaving={(value) => setPreference("powerSaving", value)}
+        setShowSeconds={(value) => setPreference("showSeconds", value)}
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         isDarkTheme={isDarkTheme}

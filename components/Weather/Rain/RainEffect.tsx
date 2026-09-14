@@ -27,6 +27,9 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
     const container = containerRef.current;
     if (!canvas || !container) return;
 
+    let disposed = false;
+    let flashTimeout: ReturnType<typeof setTimeout> | undefined;
+
     let textureFg: HTMLCanvasElement;
     let textureFgCtx: CanvasRenderingContext2D;
     let textureBg: HTMLCanvasElement;
@@ -58,9 +61,9 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
     };
 
     const init = () => {
-       if (!canvas || !container) return;
+       if (disposed) return;
 
-       const dpi = window.devicePixelRatio || 1;
+       const dpi = Math.min(window.devicePixelRatio || 1, 1);
        const rect = container.getBoundingClientRect();
 
        canvas.width = rect.width * dpi;
@@ -99,12 +102,12 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
        rendererRef.current = renderer;
 
        setupWeather();
-       console.log('Rain initialized successfully');
+
     };
 
     const setupWeather = () => {
        const curWeatherData = { ...weatherData[type] };
-       console.log('Setting up weather:', type, curWeatherData);
+
        
        if (type === 'storm' || type === 'fallout') {
          setupLightningFlicker(curWeatherData);
@@ -131,8 +134,9 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
                  const flicker = Math.random() * 2.0;
                  renderer.gl.useProgram(renderer.programWater);
                  renderer.gl.createUniform("1f", "lightningFlash", flicker);
-                 setTimeout(() => {
-                     if (renderer.gl && renderer.programWater) {
+                 clearTimeout(flashTimeout);
+                 flashTimeout = setTimeout(() => {
+                     if (!disposed && renderer.gl && renderer.programWater) {
                         renderer.gl.useProgram(renderer.programWater);
                         renderer.gl.createUniform("1f", "lightningFlash", 0.0);
                      }
@@ -150,7 +154,7 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
     };
 
     loadTextures().then(() => {
-        console.log('Textures loaded successfully');
+
         init();
     }).catch(error => {
         console.error('Failed to load textures for rain effect:', error);
@@ -158,9 +162,13 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
 
     // Cleanup
     return () => {
+        disposed = true;
+        clearTimeout(flashTimeout);
         if (intervalRef.current) clearInterval(intervalRef.current);
         if (rendererRef.current) rendererRef.current.destroy();
         if (raindropsRef.current) raindropsRef.current.destroy();
+        rendererRef.current = null;
+        raindropsRef.current = null;
     };
   }, [type]);
 

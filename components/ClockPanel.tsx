@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from "@/lib/utils"
-import type { ClockState } from "@/hooks/useClock"
+import { useClock } from "@/hooks/useClock"
 
 const WEEK_DAYS_FULL = [
   "星期日",
@@ -21,11 +21,12 @@ function getPeriod(hour24: number): string {
 }
 
 interface ClockPanelProps {
-  clock: ClockState
+  showSeconds?: boolean
   isDarkTheme: boolean
 }
 
-export function ClockPanel({ clock, isDarkTheme }: ClockPanelProps) {
+export function ClockPanel({ showSeconds = true, isDarkTheme }: ClockPanelProps) {
+  const clock = useClock(showSeconds ? "second" : "minute")
   return (
     <section
       className={cn(
@@ -68,9 +69,10 @@ export function ClockPanel({ clock, isDarkTheme }: ClockPanelProps) {
                 ? "text-slate-100 drop-shadow-[0_4px_24px_rgba(255,255,255,0.15)]"
                 : "text-slate-900 drop-shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
             )}
-            aria-live="polite"
+            role="timer"
+            aria-live="off"
           >
-            {clock.hours}:{clock.minutes}:{clock.seconds}
+            {clock.hours}:{clock.minutes}{showSeconds ? `:${clock.seconds}` : ""}
           </p>
         </div>
 

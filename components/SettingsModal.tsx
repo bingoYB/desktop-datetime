@@ -7,6 +7,10 @@ import { cn } from "@/lib/utils"
 export type ContentPaddingLevel = "compact" | "default" | "spacious"
 
 interface SettingsModalProps {
+  powerSaving: boolean
+  showSeconds: boolean
+  setPowerSaving: (value: boolean) => void
+  setShowSeconds: (value: boolean) => void
   isOpen: boolean
   onClose: () => void
   isDarkTheme: boolean
@@ -16,6 +20,10 @@ interface SettingsModalProps {
 }
 
 export function SettingsModal({
+  powerSaving,
+  showSeconds,
+  setPowerSaving,
+  setShowSeconds,
   isOpen,
   onClose,
   isDarkTheme,
@@ -50,7 +58,7 @@ export function SettingsModal({
     >
       <div
         className={cn(
-          "w-full max-w-md rounded-3xl border p-5 sm:p-6 shadow-2xl backdrop-blur-2xl transition-all duration-300",
+          "max-h-[calc(100dvh-2rem)] overflow-y-auto w-full max-w-md rounded-3xl border p-5 sm:p-6 shadow-2xl backdrop-blur-2xl transition-all duration-300",
           isDarkTheme
             ? "border-slate-700/80 bg-slate-900/95 text-slate-100 shadow-[0_16px_48px_0_rgba(0,0,0,0.6)]"
             : "border-amber-200/90 bg-white/95 text-slate-900 shadow-[0_16px_48px_0_rgba(0,0,0,0.12)]"
@@ -73,6 +81,17 @@ export function SettingsModal({
         </div>
 
         <form onSubmit={handleSubmit}>
+          <fieldset className="mb-5 space-y-3">
+            <legend className="mb-2 text-sm font-semibold">运行与功耗</legend>
+            <label className="flex items-start gap-3 text-sm cursor-pointer">
+              <input type="checkbox" className="mt-1" checked={powerSaving} onChange={(event) => setPowerSaving(event.target.checked)} />
+              <span>省电模式（推荐）<span className="block mt-1 text-xs opacity-70">关闭天气动效与背景模糊，适合长时间展示</span></span>
+            </label>
+            <label className="flex items-start gap-3 text-sm cursor-pointer">
+              <input type="checkbox" className="mt-1" checked={showSeconds} onChange={(event) => setShowSeconds(event.target.checked)} />
+              <span>显示秒数<span className="block mt-1 text-xs opacity-70">关闭后每分钟更新，更省电；设置自动保存</span></span>
+            </label>
+          </fieldset>
           <fieldset>
             <legend className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-slate-400">
               主题风格

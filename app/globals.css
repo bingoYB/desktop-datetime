@@ -2,6 +2,20 @@
 
 @plugin "tailwindcss-animate";
 
+/* 长时间展示时减少离屏合成与滤镜；保留静态天气配色。 */
+[data-power-saving="true"] *,
+[data-power-saving="true"] *::before,
+[data-power-saving="true"] *::after {
+  backdrop-filter: none !important;
+  filter: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-power-saving="true"] [aria-hidden="true"][class*="blur-"] {
+  display: none;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

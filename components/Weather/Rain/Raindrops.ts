@@ -81,6 +81,7 @@ const defaultOptions: RaindropsOptions = {
 const dropSize = 64;
 
 export default class Raindrops {
+  private animationFrameId = 0;
   width: number;
   height: number;
   scale: number;
@@ -450,10 +451,11 @@ export default class Raindrops {
 
     this.updateDrops(timeScale);
 
-    requestAnimationFrame(this.update.bind(this));
+    this.animationFrameId = requestAnimationFrame(this.update.bind(this));
   }
   
   destroy() {
     this.stopped = true;
+    cancelAnimationFrame(this.animationFrameId);
   }
 }

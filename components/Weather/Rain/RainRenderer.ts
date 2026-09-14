@@ -162,6 +162,7 @@ const defaultOptions: RainRendererOptions = {
 type ImageWithSize = HTMLImageElement | HTMLCanvasElement;
 
 export default class RainRenderer {
+  private animationFrameId = 0;
   canvas: HTMLCanvasElement;
   canvasLiquid: HTMLCanvasElement;
   imageShine: TexImageSource | null;
@@ -236,11 +237,13 @@ export default class RainRenderer {
     this.updateTexture();
     this.gl.draw();
 
-    requestAnimationFrame(this.draw.bind(this));
+    this.animationFrameId = requestAnimationFrame(this.draw.bind(this));
   }
   
   destroy() {
     this.stopped = true;
+    cancelAnimationFrame(this.animationFrameId);
+    this.gl.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
   updateTextures() {

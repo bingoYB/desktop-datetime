@@ -63,6 +63,8 @@ export function useWeather(refreshDeps: Array<string | number> = []) {
       ready: Boolean(location),
       refreshDeps: [location ?? "", ...refreshDeps],
       pollingInterval: weatherPollingInterval,
+      pollingWhenHidden: false,
+      pollingErrorRetryCount: 2,
     }
   )
 
