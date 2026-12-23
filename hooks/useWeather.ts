@@ -9,35 +9,31 @@ import {
   type WeatherNow,
 } from "@/service"
 
+const POLLING_INTERVAL = 4 * 60 * 60 * 1000
+
 export interface WeatherData {
   today: WeatherNow | null
   forecast: WeatherForecastDay[]
   cityName: string
 }
 
-export function useLocation() {
-  const { data } = useRequest(async () => {
-    const location = await getLocation()
-
-    if (!location) {
-      return null
-    }
-
-    return `${location.longitude},${location.latitude}`
-  })
-
-  return data
-}
+export type WeatherStatus = "locating" | "no-location" | "loading" | "ready" | "error"
 
 export function useWeather(refreshDeps: Array<string | number> = []) {
-  const location = useLocation()
-  const weatherPollingInterval = 4 * 60 * 60 * 1000
+  const {
+    data: coordinates,
+    loading: locating,
+    refresh: refreshLocation,
+  } = useRequest(getLocation)
+  const location = coordinates ? `${coordinates.longitude},${coordinates.latitude}` : null
 
-  const { data, loading } = useRequest(
-    async () => {
-      if (!location) {
-        return null
-      }
+  const {
+    data: weather,
+    loading,
+    refresh: refreshWeather,
+  } = useRequest(
+    async (): Promise<WeatherData | null> => {
+      if (!location) return null
 
       const [today, forecast, cityList] = await Promise.all([
         getTodayWeather(location),
@@ -46,34 +42,35 @@ export function useWeather(refreshDeps: Array<string | number> = []) {
       ])
 
       const city = cityList[0]
-      let cityName = ""
-      if (city) {
-        cityName = city.adm2 && city.adm2 !== city.name 
-          ? `${city.adm2} ${city.name}` 
+      const cityName = !city
+        ? ""
+        : city.adm2 && city.adm2 !== city.name
+          ? `${city.adm2} ${city.name}`
           : city.name
-      }
 
-      return {
-        today,
-        forecast,
-        cityName,
-      }
+      return { today, forecast, cityName }
     },
     {
       ready: Boolean(location),
       refreshDeps: [location ?? "", ...refreshDeps],
-      pollingInterval: weatherPollingInterval,
+      pollingInterval: POLLING_INTERVAL,
       pollingWhenHidden: false,
       pollingErrorRetryCount: 2,
     }
   )
 
-  return useMemo(
-    () => ({
-      weather: data,
-      loading,
-      hasLocation: Boolean(location),
-    }),
-    [data, loading, location]
-  )
+  return useMemo(() => {
+    const status: WeatherStatus = weather?.today
+      ? "ready"
+      : !location
+        ? locating ? "locating" : "no-location"
+        : loading ? "loading" : "error"
+
+    return {
+      weather: weather ?? null,
+      status,
+      coordinates: coordinates ?? null,
+      retry: location ? refreshWeather : refreshLocation,
+    }
+  }, [coordinates, loading, locating, location, refreshLocation, refreshWeather, weather])
 }

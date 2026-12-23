@@ -34,15 +34,20 @@ function resolveWeatherIconName(code: string): LocalWeatherIconName {
 
 export default function WeatherIcon({
   icon,
+  label,
   className,
 }: {
   icon: string
+  /** Condition text; omit when it is already written next to the icon. */
+  label?: string
   className: string
 }) {
   return (
     <span
-      role="img"
-      aria-label={`天气图标 ${icon}`}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      title={label}
       className={cn("inline-flex items-center justify-center", className)}
     >
       <GeneratedWeatherIcon

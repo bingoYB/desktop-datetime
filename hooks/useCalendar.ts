@@ -3,7 +3,6 @@ import { getMonthCalendar, normalizeYearMonth, type CalendarDayItem } from "@/li
 
 export interface CalendarState {
   calendars: CalendarDayItem[]
-  todayInfo: CalendarDayItem | undefined
   monthTitle: string
   leadingEmptyCount: number
   viewYear: number
@@ -17,7 +16,6 @@ export interface CalendarState {
 export function useCalendar(currentDate: Date): CalendarState {
   const currentYear = currentDate.getFullYear()
   const currentMonth = currentDate.getMonth() + 1
-  const currentDay = currentDate.getDate()
 
   const [monthOffset, setMonthOffset] = useState(0)
 
@@ -29,11 +27,6 @@ export function useCalendar(currentDate: Date): CalendarState {
   const isCurrentMonth = viewYear === currentYear && viewMonth === currentMonth
 
   const calendars = useMemo(() => getMonthCalendar(viewYear, viewMonth), [viewYear, viewMonth])
-
-  const todayInfo = useMemo(() => {
-    if (!isCurrentMonth) return undefined
-    return calendars.find((item) => item.day === currentDay)
-  }, [calendars, currentDay, isCurrentMonth])
 
   const prevMonth = useCallback(() => {
     setMonthOffset((prev) => prev - 1)
@@ -50,7 +43,6 @@ export function useCalendar(currentDate: Date): CalendarState {
   return useMemo(
     () => ({
       calendars,
-      todayInfo,
       monthTitle: `${viewYear}年${viewMonth}月`,
       leadingEmptyCount: calendars[0]?.week ?? 0,
       viewYear,
@@ -60,6 +52,6 @@ export function useCalendar(currentDate: Date): CalendarState {
       nextMonth,
       resetToToday,
     }),
-    [calendars, isCurrentMonth, nextMonth, prevMonth, resetToToday, todayInfo, viewMonth, viewYear]
+    [calendars, isCurrentMonth, nextMonth, prevMonth, resetToToday, viewMonth, viewYear]
   )
 }

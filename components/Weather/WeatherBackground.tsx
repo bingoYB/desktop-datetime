@@ -12,9 +12,11 @@ export type WeatherCondition = 'fog' | 'dense-fog' | 'rain' | 'storm' | 'drizzle
 
 interface WeatherBackgroundProps {
   weather: WeatherCondition;
+  /** Sky colours, zenith to horizon, seen through the raindrops. */
+  sky?: string[];
 }
 
-export default function WeatherBackground({ weather }: WeatherBackgroundProps) {
+export default function WeatherBackground({ weather, sky }: WeatherBackgroundProps) {
   const animationAllowed = useAnimationAllowed();
   if (!animationAllowed || weather === 'none' || weather === 'clear') return null;
 
@@ -26,7 +28,7 @@ export default function WeatherBackground({ weather }: WeatherBackgroundProps) {
 
     return (
       <div className="fixed inset-0 w-full h-full" style={{ zIndex: 1 }}>
-        <RainEffect type={type} />
+        <RainEffect type={type} sky={sky} />
       </div>
     );
   }

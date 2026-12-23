@@ -8,19 +8,53 @@ import { weatherData, WeatherType, WeatherData } from './rain-utils';
 
 interface RainEffectProps {
   type?: WeatherType;
+  /** Sky colours, zenith to horizon. Replaces the photo behind the drops. */
+  sky?: string[];
+}
+
+/** A soft, out-of-focus sky: enough variation for the drops to refract. */
+function paintSky(context: CanvasRenderingContext2D, width: number, height: number, sky: string[]) {
+  const gradient = context.createLinearGradient(0, 0, 0, height);
+  sky.forEach((color, index) => gradient.addColorStop(index / (sky.length - 1), color));
+  context.globalAlpha = 1;
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = "rgba(6, 10, 18, 0.42)";
+  context.fillRect(0, 0, width, height);
+
+  context.globalAlpha = 0.34;
+  for (let index = 0; index < 16; index += 1) {
+    // Golden-ratio spacing scatters the lights without looking random per frame.
+    const x = ((index * 0.618) % 1) * width;
+    const y = height * (0.5 + 0.42 * ((index * 0.382) % 1));
+    const radius = width * (0.02 + 0.035 * ((index * 0.271) % 1));
+    context.fillStyle = sky[2 + (index % 2)];
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.globalAlpha = 1;
 }
 
 const DropColorSrc = "/weather/rain/drop-color.png";
 const DropAlphaSrc = "/weather/rain/drop-alpha.png";
 const BackgroundSrc = "/background.jpeg";
 
-export default function RainEffect({ type = 'rain' }: RainEffectProps) {
+export default function RainEffect({ type = 'rain', sky }: RainEffectProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   const rendererRef = useRef<RainRenderer | null>(null);
   const raindropsRef = useRef<Raindrops | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const skyRef = useRef(sky);
+  const repaintRef = useRef<(() => void) | null>(null);
+
+  // The sky shifts every minute; repaint the textures instead of restarting WebGL.
+  useEffect(() => {
+    skyRef.current = sky;
+    repaintRef.current?.();
+  }, [sky]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -100,6 +134,10 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
          minRefraction: 128,
        });
        rendererRef.current = renderer;
+       repaintRef.current = () => {
+         generateTextures();
+         renderer.updateTextures();
+       };
 
        setupWeather();
 
@@ -146,8 +184,13 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
     };
 
     const generateTextures = () => {
+      if (skyRef.current) {
+        paintSky(textureBgCtx, textureBgSize.width, textureBgSize.height, skyRef.current);
+        paintSky(textureFgCtx, textureFgSize.width, textureFgSize.height, skyRef.current);
+        return;
+      }
       if (!background) return;
-      
+
       // Draw the loaded background image to both textures
       textureBgCtx.drawImage(background, 0, 0, textureBgSize.width, textureBgSize.height);
       textureFgCtx.drawImage(background, 0, 0, textureFgSize.width, textureFgSize.height);
@@ -163,6 +206,7 @@ export default function RainEffect({ type = 'rain' }: RainEffectProps) {
     // Cleanup
     return () => {
         disposed = true;
+        repaintRef.current = null;
         clearTimeout(flashTimeout);
         if (intervalRef.current) clearInterval(intervalRef.current);
         if (rendererRef.current) rendererRef.current.destroy();
