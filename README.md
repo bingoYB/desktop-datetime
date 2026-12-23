@@ -52,6 +52,29 @@ npm run build
 
 开发时可用 `/weather-preview` 查看任意天气与时刻，例如 `/weather-preview?scene=rain&minute=1024`；加上 `&bare` 隐藏调试控件。
 
+## 🧩 后端服务
+
+`server/` 是为前端提供天气数据的 Cloudflare Worker（Hono + D1），依赖独立安装，不影响前端的安装与构建。
+
+```bash
+npm --prefix server install
+cp server/.dev.vars.example server/.dev.vars   # 填入自己的密钥，该文件不会被提交
+npm --prefix server run db:init                # 首次运行时创建本地数据表
+npm run dev:server                             # http://localhost:8787
+```
+
+前端默认请求线上服务；要连接本地后端，用 `NEXT_PUBLIC_API_HOST=http://localhost:8787 npm run dev` 启动。
+
+| 接口 | 说明 |
+| --- | --- |
+| `/weather/now?location=经度,纬度` | 实时天气 |
+| `/weather/7day?location=经度,纬度` | 七天预报 |
+| `/city/lookup?location=经度,纬度` | 城市名称 |
+| `/date?date=YYYY-MM-DD`、`/month?month=YYYY-M`、`/today` | 黄历信息，结果缓存在 D1 |
+| `/solar-terms?year=YYYY` | 全年节气 |
+
+密钥通过 Worker secrets 提供，清单见 `server/.dev.vars.example`。在 `server/` 目录中逐个执行 `npx wrangler secret put <名称>`，全部设置好之后再运行 `npm run deploy:server`。
+
 ## 📄 许可证
 
 本项目采用 MIT 许可证 - 详情请查看 [LICENSE](LICENSE) 文件。

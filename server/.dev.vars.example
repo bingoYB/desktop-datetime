@@ -1,0 +1,14 @@
+# Copy to .dev.vars for local development. Never commit the copy.
+# In production set each one with: npx wrangler secret put <NAME>
+
+# QWeather (https://console.qweather.com): Ed25519 private key in PKCS#8 PEM format
+QWEATHER_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+QWEATHER_PROJECT_ID=""
+QWEATHER_KEY_ID=""
+
+# Apihz (https://www.apihz.cn): almanac data for /today, /date and /month
+APIHZ_ID=""
+APIHZ_KEY=""
+
+# Liupai (https://www.6api.net): solar terms for /solar-terms
+LIUPAI_APP_KEY=""

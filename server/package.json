@@ -1,0 +1,20 @@
+{
+  "name": "desktop-datetime-server",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy --minify",
+    "db:init": "wrangler d1 execute date-time --local --command \"CREATE TABLE IF NOT EXISTS calendar (date text, content text);\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "hono": "^4.7.2",
+    "jose": "^6.0.8",
+    "query-string": "^9.1.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "typescript": "^5",
+    "wrangler": "^3.109.2"
+  }
+}
