@@ -50,8 +50,6 @@ npm run lint
 npm run build
 ```
 
-构建时会从 Google Fonts 下载字体并打包到产物中，因此构建环境需要能访问 `fonts.googleapis.com`；运行时不再请求。
-
 开发时可用 `/weather-preview` 查看任意天气与时刻，例如 `/weather-preview?scene=rain&minute=1024`；加上 `&bare` 隐藏调试控件。
 
 ## 📄 许可证
