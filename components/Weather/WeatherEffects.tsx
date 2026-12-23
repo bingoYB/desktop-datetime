@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react"
 import { useAnimationAllowed } from "@/hooks/useAnimationAllowed"
-import type { WeatherScene } from "@/components/WeatherPanel"
+import type { WeatherScene } from "@/lib/weather-scene"
 import "./WeatherEffects.css"
 
 interface WeatherEffectsProps {

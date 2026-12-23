@@ -1,192 +1,239 @@
 "use client"
 
-import type { FormEvent } from "react"
-import { X, Check } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { useEffect, useRef, type ReactNode } from "react"
+import { ArrowDown, ArrowUp, X } from "lucide-react"
+import {
+  DEFAULT_PREFERENCES,
+  type DisplayPreferences,
+  type ThemePreference,
+} from "@/hooks/useDisplayPreferences"
+import {
+  PANEL_DESCRIPTIONS,
+  PANEL_NAMES,
+  type DashboardPage,
+  type Density,
+} from "@/lib/dashboard-layout"
 
-export type ContentPaddingLevel = "compact" | "default" | "spacious"
+const THEME_OPTIONS: Array<[value: ThemePreference, label: string]> = [
+  ["dark", "深色"],
+  ["light", "浅色"],
+  ["auto", "随日出日落"],
+]
+const DENSITY_OPTIONS: Array<[value: Density, label: string]> = [
+  ["compact", "紧凑"],
+  ["default", "标准"],
+  ["spacious", "宽松"],
+]
 
-interface SettingsModalProps {
-  powerSaving: boolean
-  showSeconds: boolean
-  setPowerSaving: (value: boolean) => void
-  setShowSeconds: (value: boolean) => void
-  isOpen: boolean
-  onClose: () => void
-  isDarkTheme: boolean
-  setIsDarkTheme: (isDark: boolean) => void
-  contentPaddingLevel: ContentPaddingLevel
-  setContentPaddingLevel: (level: ContentPaddingLevel) => void
-}
-
-export function SettingsModal({
-  powerSaving,
-  showSeconds,
-  setPowerSaving,
-  setShowSeconds,
-  isOpen,
-  onClose,
-  isDarkTheme,
-  setIsDarkTheme,
-  contentPaddingLevel,
-  setContentPaddingLevel,
-}: SettingsModalProps) {
-  if (!isOpen) {
-    return null
-  }
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault()
-    onClose()
-  }
-
-  const paddingOptions: Array<{
-    value: ContentPaddingLevel
-    label: string
-    description: string
-  }> = [
-    { value: "compact", label: "紧凑", description: "更高信息密度" },
-    { value: "default", label: "标准", description: "默认推荐" },
-    { value: "spacious", label: "宽松", description: "更留白舒适" },
-  ]
-
+function Switch({
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string
+  hint?: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+}) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
-      onClick={onClose}
-      role="presentation"
-    >
-      <div
-        className={cn(
-          "max-h-[calc(100dvh-2rem)] overflow-y-auto w-full max-w-md rounded-3xl border p-5 sm:p-6 shadow-2xl backdrop-blur-2xl transition-all duration-300",
-          isDarkTheme
-            ? "border-slate-700/80 bg-slate-900/95 text-slate-100 shadow-[0_16px_48px_0_rgba(0,0,0,0.6)]"
-            : "border-amber-200/90 bg-white/95 text-slate-900 shadow-[0_16px_48px_0_rgba(0,0,0,0.12)]"
-        )}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-bold tracking-tight">显示与布局设置</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="关闭设置"
-            className={cn(
-              "inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full transition-colors",
-              isDarkTheme ? "hover:bg-slate-800 text-slate-300" : "hover:bg-slate-100 text-slate-600"
-            )}
-          >
-            <X className="h-4 w-4 sm:h-5 sm:w-5" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <fieldset className="mb-5 space-y-3">
-            <legend className="mb-2 text-sm font-semibold">运行与功耗</legend>
-            <label className="flex items-start gap-3 text-sm cursor-pointer">
-              <input type="checkbox" className="mt-1" checked={powerSaving} onChange={(event) => setPowerSaving(event.target.checked)} />
-              <span>省电模式（推荐）<span className="block mt-1 text-xs opacity-70">关闭天气动效与背景模糊，适合长时间展示</span></span>
-            </label>
-            <label className="flex items-start gap-3 text-sm cursor-pointer">
-              <input type="checkbox" className="mt-1" checked={showSeconds} onChange={(event) => setShowSeconds(event.target.checked)} />
-              <span>显示秒数<span className="block mt-1 text-xs opacity-70">关闭后每分钟更新，更省电；设置自动保存</span></span>
-            </label>
-          </fieldset>
-          <fieldset>
-            <legend className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-slate-400">
-              主题风格
-            </legend>
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:gap-3">
-              <label
-                className={cn(
-                  "cursor-pointer rounded-2xl border p-3 sm:p-3.5 text-sm transition-all flex items-center justify-between",
-                  isDarkTheme
-                    ? "border-cyan-400/80 bg-cyan-500/15 shadow-sm ring-1 ring-cyan-400/30 text-slate-100"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
-                )}
-              >
-                <input
-                  type="radio"
-                  name="theme"
-                  value="dark"
-                  checked={isDarkTheme}
-                  onChange={() => setIsDarkTheme(true)}
-                  className="sr-only"
-                />
-                <span className="font-medium">暗色主题</span>
-                {isDarkTheme && <Check className="h-4 w-4 text-cyan-400" />}
-              </label>
-
-              <label
-                className={cn(
-                  "cursor-pointer rounded-2xl border p-3 sm:p-3.5 text-sm transition-all flex items-center justify-between",
-                  !isDarkTheme
-                    ? "border-amber-400/90 bg-amber-500/15 shadow-sm ring-1 ring-amber-400/30 text-amber-950 font-semibold"
-                    : "border-slate-800 bg-slate-800/60 text-slate-400 hover:border-slate-700"
-                )}
-              >
-                <input
-                  type="radio"
-                  name="theme"
-                  value="light"
-                  checked={!isDarkTheme}
-                  onChange={() => setIsDarkTheme(false)}
-                  className="sr-only"
-                />
-                <span className="font-medium">亮色主题</span>
-                {!isDarkTheme && <Check className="h-4 w-4 text-amber-600" />}
-              </label>
-            </div>
-          </fieldset>
-
-          <fieldset className="mt-5">
-            <legend className="text-xs sm:text-sm font-semibold tracking-wider uppercase text-slate-400">
-              内容留白密度
-            </legend>
-            <div className="mt-2.5 grid grid-cols-3 gap-2 sm:gap-2.5">
-              {paddingOptions.map((option) => (
-                <label
-                  key={option.value}
-                  className={cn(
-                    "cursor-pointer rounded-2xl border p-2.5 sm:p-3 text-center transition-all",
-                    contentPaddingLevel === option.value
-                      ? isDarkTheme
-                        ? "border-cyan-400/80 bg-cyan-500/15 ring-1 ring-cyan-400/30 text-slate-100"
-                        : "border-amber-400/90 bg-amber-500/15 ring-1 ring-amber-400/30 text-amber-950"
-                      : isDarkTheme
-                        ? "border-slate-800 bg-slate-800/50 text-slate-300 hover:border-slate-700"
-                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300"
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="contentPadding"
-                    value={option.value}
-                    checked={contentPaddingLevel === option.value}
-                    onChange={() => setContentPaddingLevel(option.value)}
-                    className="sr-only"
-                  />
-                  <p className="font-medium text-xs sm:text-sm">{option.label}</p>
-                  <p className="mt-0.5 text-[10px] sm:text-xs opacity-75">{option.description}</p>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <button
-            type="submit"
-            className={cn(
-              "mt-6 w-full rounded-2xl py-3 text-sm font-semibold shadow-lg transition-all active:scale-[0.99]",
-              isDarkTheme
-                ? "bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 hover:from-cyan-300 hover:to-blue-400 shadow-cyan-500/20"
-                : "bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-600 hover:to-orange-600 shadow-orange-500/20"
-            )}
-          >
-            完成
-          </button>
-        </form>
-      </div>
-    </div>
+    <label className="switch">
+      <span className="switch-text">
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
   )
 }
 
+function Segmented<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string
+  name: string
+  options: Array<[value: T, label: string]>
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <fieldset className="segmented">
+      <legend>{legend}</legend>
+      <div>
+        {options.map(([option, label]) => (
+          <label key={option}>
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+/** A live miniature of how the chosen content is split across screens. */
+function ScreenPreview({ pages, aspectRatio }: { pages: DashboardPage[]; aspectRatio: number }) {
+  return (
+    <ol className="preview" aria-label={`当前设备上共 ${pages.length} 屏`}>
+      {pages.map((page) => (
+        <li key={page.key} style={{ aspectRatio, [aspectRatio > 1 ? "width" : "height"]: 148 }}>
+          {page.hasClock && <span className="preview-clock">时间</span>}
+          {page.columns.length > 0 && (
+            <div className="preview-columns" data-fixed={page.hasClock && page.clockHeight === null}>
+              {page.columns.map((column) => (
+                <div key={column.panels[0].id} style={{ flexGrow: column.weight }}>
+                  {column.panels.map((panel) => (
+                    <span key={panel.id} style={{ flexGrow: panel.grow + 0.4 }}>
+                      {PANEL_NAMES[panel.id]}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="settings-section">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+interface SettingsModalProps {
+  isOpen: boolean
+  onClose: () => void
+  preferences: DisplayPreferences
+  onChange: (patch: Partial<DisplayPreferences>) => void
+  pages: DashboardPage[]
+  aspectRatio: number
+}
+
+export function SettingsModal({ isOpen, onClose, preferences, onChange, pages, aspectRatio }: SettingsModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const { panels } = preferences
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (isOpen && !dialog?.open) dialog?.showModal()
+    if (!isOpen && dialog?.open) dialog.close()
+  }, [isOpen])
+
+  const movePanel = (index: number, offset: -1 | 1) => {
+    const next = [...panels]
+    const [panel] = next.splice(index, 1)
+    next.splice(index + offset, 0, panel)
+    onChange({ panels: next })
+  }
+
+  const togglePanel = (index: number, enabled: boolean) => {
+    onChange({ panels: panels.map((panel, i) => (i === index ? { ...panel, enabled } : panel)) })
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="settings"
+      aria-labelledby="settings-title"
+      onClose={onClose}
+      onClick={(event) => {
+        // Only the backdrop reports the dialog itself as the target.
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div className="settings-body">
+        <header className="settings-header">
+          <h2 id="settings-title">显示设置</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="关闭设置">
+            <X />
+          </button>
+        </header>
+
+        <Section title="显示内容">
+          <p className="settings-note">
+            {pages.length > 1
+              ? `这块屏幕会分成 ${pages.length} 屏，左右滑动切换。`
+              : "所选内容在这块屏幕上一屏放得下。"}
+          </p>
+          <ScreenPreview pages={pages} aspectRatio={aspectRatio} />
+
+          <ul className="settings-panels">
+            <li>
+              <Switch
+                label="时间"
+                hint="始终在第一屏，其余屏顶部显示小时钟"
+                checked={preferences.showClock}
+                onChange={(showClock) => onChange({ showClock })}
+              />
+            </li>
+            {panels.map((panel, index) => (
+              <li key={panel.id}>
+                <Switch
+                  label={PANEL_NAMES[panel.id]}
+                  hint={PANEL_DESCRIPTIONS[panel.id]}
+                  checked={panel.enabled}
+                  onChange={(enabled) => togglePanel(index, enabled)}
+                />
+                <button type="button" className="icon-button" disabled={index === 0} onClick={() => movePanel(index, -1)} aria-label={`前移${PANEL_NAMES[panel.id]}`} title="前移">
+                  <ArrowUp />
+                </button>
+                <button type="button" className="icon-button" disabled={index === panels.length - 1} onClick={() => movePanel(index, 1)} aria-label={`后移${PANEL_NAMES[panel.id]}`} title="后移">
+                  <ArrowDown />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="外观">
+          <Segmented legend="主题" name="theme" options={THEME_OPTIONS} value={preferences.theme} onChange={(theme) => onChange({ theme })} />
+          <Segmented legend="每屏内容" name="density" options={DENSITY_OPTIONS} value={preferences.density} onChange={(density) => onChange({ density })} />
+        </Section>
+
+        <Section title="运行">
+          <Switch
+            label="显示秒数"
+            hint="关闭后时钟每分钟更新一次，更省电"
+            checked={preferences.showSeconds}
+            onChange={(showSeconds) => onChange({ showSeconds })}
+          />
+          <Switch
+            label="省电模式"
+            hint="关闭天气动效与过渡动画，适合长时间展示"
+            checked={preferences.powerSaving}
+            onChange={(powerSaving) => onChange({ powerSaving })}
+          />
+          <Switch
+            label="天气动效"
+            hint={preferences.powerSaving ? "关闭省电模式后可用" : "雨、雪、雾等动态背景"}
+            checked={preferences.weatherEffects && !preferences.powerSaving}
+            disabled={preferences.powerSaving}
+            onChange={(weatherEffects) => onChange({ weatherEffects })}
+          />
+        </Section>
+
+        <button type="button" className="text-button" onClick={() => onChange(DEFAULT_PREFERENCES)}>
+          恢复默认设置
+        </button>
+      </div>
+    </dialog>
+  )
+}

@@ -1,22 +1,35 @@
-import { Solar } from "lunar-typescript"
+import { HolidayUtil, Lunar, Solar } from "lunar-typescript"
 
 export interface CalendarDayItem {
   day: number
   week: number
-  bottom: string
-  yi: string
-  ji: string
+  /** Festival, solar term or lunar date, whichever matters most that day. */
+  label: string
+  labelKind: "festival" | "term" | "lunar"
+  /** Statutory day off or make-up workday in mainland China. */
+  holiday: "rest" | "work" | null
+  /** Everything known about the day, for tooltips and screen readers. */
+  detail: string
 }
 
-const ACTION_EMPTY_TEXT = "暂无"
-
-function normalizeActionItems(items: string[] | null | undefined): string {
-  if (!items || !Array.isArray(items)) {
-    return ACTION_EMPTY_TEXT
-  }
-  const normalized = items.filter((item) => item && item !== "无")
-  return normalized.length > 0 ? normalized.join("、") : ACTION_EMPTY_TEXT
+export interface Almanac {
+  lunarMonth: string
+  lunarDay: string
+  yearGanZhi: string
+  monthGanZhi: string
+  dayGanZhi: string
+  zodiac: string
+  yi: string[]
+  ji: string[]
+  clash: string
+  /** Set when today itself is a solar term. */
+  currentTerm: string | null
+  nextTerm: { name: string; days: number }
 }
+
+/** Longer names are truncated in a day cell, so they only appear in the detail. */
+const MAX_MINOR_FESTIVAL_LENGTH = 3
+const SHICHEN = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]
 
 export function normalizeYearMonth(year: number, month: number): { year: number; month: number } {
   const date = new Date(year, Math.floor(month) - 1, 1)
@@ -26,41 +39,22 @@ export function normalizeYearMonth(year: number, month: number): { year: number;
   }
 }
 
-function getBottomLabel(solar: Solar): string {
-  try {
-    const lunar = solar.getLunar()
-    if (!lunar) {
-      return `${solar.getDay()}日`
-    }
+function getLunarText(lunar: Lunar): string {
+  return lunar.getDay() === 1 ? `${lunar.getMonthInChinese()}月` : lunar.getDayInChinese()
+}
 
-    const solarFestivals = solar.getFestivals() || []
-    const solarOtherFestivals = solar.getOtherFestivals() || []
-    const solarFestival = solarFestivals[0] ?? solarOtherFestivals[0]
+function describeDay(solar: Solar): Pick<CalendarDayItem, "label" | "labelKind" | "detail"> {
+  const lunar = solar.getLunar()
+  const major = [...solar.getFestivals(), ...lunar.getFestivals()]
+  const minor = [...solar.getOtherFestivals(), ...lunar.getOtherFestivals()]
+  const term = lunar.getJieQi()
+  const lunarDate = `${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`
+  const detail = [lunarDate, term, ...major, ...minor].filter(Boolean).join("，")
 
-    const lunarFestivals = lunar.getFestivals() || []
-    const lunarOtherFestivals = lunar.getOtherFestivals() || []
-    const lunarFestival = lunarFestivals[0] ?? lunarOtherFestivals[0]
-
-    const jieQi = lunar.getJieQi()
-
-    if (solarFestival) {
-      return solarFestival
-    }
-
-    if (lunarFestival) {
-      return lunarFestival
-    }
-
-    if (jieQi) {
-      return jieQi
-    }
-
-    return lunar.getDay() === 1
-      ? `${lunar.getMonthInChinese()}月`
-      : lunar.getDayInChinese()
-  } catch {
-    return `${solar.getDay()}日`
-  }
+  const festival = major[0] ?? minor.find((name) => name.length <= MAX_MINOR_FESTIVAL_LENGTH)
+  if (festival) return { label: festival, labelKind: "festival", detail }
+  if (term) return { label: term, labelKind: "term", detail }
+  return { label: getLunarText(lunar), labelKind: "lunar", detail }
 }
 
 export function getMonthCalendar(rawYear: number, rawMonth: number): CalendarDayItem[] {
@@ -69,26 +63,47 @@ export function getMonthCalendar(rawYear: number, rawMonth: number): CalendarDay
 
   return Array.from({ length: daysInMonth }, (_, index) => {
     const day = index + 1
-    try {
-      const solar = Solar.fromYmd(year, month, day)
-      const lunar = solar ? solar.getLunar() : null
+    const week = new Date(year, month - 1, day).getDay()
 
+    try {
+      const holiday = HolidayUtil.getHoliday(year, month, day)
       return {
         day,
-        week: solar ? solar.getWeek() : new Date(year, month - 1, day).getDay(),
-        bottom: solar ? getBottomLabel(solar) : `${day}日`,
-        yi: normalizeActionItems(lunar ? lunar.getDayYi() : []),
-        ji: normalizeActionItems(lunar ? lunar.getDayJi() : []),
+        week,
+        ...describeDay(Solar.fromYmd(year, month, day)),
+        holiday: holiday ? (holiday.isWork() ? "work" : "rest") : null,
       }
     } catch {
-      return {
-        day,
-        week: new Date(year, month - 1, day).getDay(),
-        bottom: `${day}日`,
-        yi: ACTION_EMPTY_TEXT,
-        ji: ACTION_EMPTY_TEXT,
-      }
+      return { day, week, label: "", labelKind: "lunar", holiday: null, detail: "" }
     }
   })
 }
 
+function normalizeActions(items: string[]): string[] {
+  return items.filter((item) => item && item !== "无")
+}
+
+export function getAlmanac(date: Date): Almanac {
+  const solar = Solar.fromYmd(date.getFullYear(), date.getMonth() + 1, date.getDate())
+  const lunar = solar.getLunar()
+  const next = lunar.getNextJieQi(true)
+
+  return {
+    lunarMonth: `${lunar.getMonthInChinese()}月`,
+    lunarDay: lunar.getDayInChinese(),
+    yearGanZhi: lunar.getYearInGanZhi(),
+    monthGanZhi: lunar.getMonthInGanZhi(),
+    dayGanZhi: lunar.getDayInGanZhi(),
+    zodiac: lunar.getYearShengXiao(),
+    yi: normalizeActions(lunar.getDayYi()),
+    ji: normalizeActions(lunar.getDayJi()),
+    clash: `冲${lunar.getDayChongDesc().replace(/^\(.*?\)/, "")} 煞${lunar.getDaySha()}`,
+    currentTerm: lunar.getJieQi() || null,
+    nextTerm: { name: next.getName(), days: next.getSolar().subtract(solar) },
+  }
+}
+
+/** Traditional double-hour, e.g. 09:00–10:59 is 巳时. */
+export function getShichen(hour: number): string {
+  return `${SHICHEN[Math.floor(((hour + 1) % 24) / 2)]}时`
+}
