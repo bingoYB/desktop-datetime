@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The deployed name is part of the public API host, so keep it.
+  "name": "hono-date",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-03-01",
+  "triggers": {
+    "crons": ["0 0 L * *"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "date-time",
+      "database_id": "3ffa79cb-773b-4aa9-aa3c-5de6a819549d"
+    }
+  ]
+}

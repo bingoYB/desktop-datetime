@@ -8,6 +8,7 @@ This project is a Next.js App Router application.
 - `service/`: API access layer for calendar and weather endpoints.
 - `lib/`: shared utilities (for example `cn` and browser geolocation helpers).
 - `public/`: static assets (`*.svg`, icons).
+- `server/`: the backend, a Cloudflare Worker (Hono + D1) with its own `package.json`; it is not an npm workspace, so the Cloudflare Pages build of the frontend stays unchanged.
 
 ## Build, Test, and Development Commands
 - `npm install`: install dependencies.
@@ -57,4 +58,5 @@ No automated test framework is currently configured, and no coverage threshold i
 
 ## Security & Configuration Tips
 - `service/index.ts` currently uses a hardcoded API host; prefer environment variables for future endpoint changes.
+- Backend credentials are Worker secrets read from `env` (see `server/.dev.vars.example`). This repository is public: never put them in source files.
 - Geolocation is browser-based; preserve graceful handling for denied permissions when updating weather/location flows.
