@@ -12,7 +12,7 @@
 
 一个现代化、沉浸式且美观的桌面仪表盘应用。它将实时天气可视化、全面的日历系统（包含农历）和可定制的时钟完美融合在一个优雅的界面中。
 
-[在线预览](https://desktop-datetime.pages.dev/)
+[在线预览](https://desktop-datetime.imbingo.top/)
 
 ![项目预览 1](docs/preview.png)
 ![项目预览 2](docs/preview2.png)
@@ -52,28 +52,39 @@ npm run build
 
 开发时可用 `/weather-preview` 查看任意天气与时刻，例如 `/weather-preview?scene=rain&minute=1024`；加上 `&bare` 隐藏调试控件。
 
-## 🧩 后端服务
+## 🧩 后端与部署
 
-`server/` 是为前端提供天气数据的 Cloudflare Worker（Hono + D1），依赖独立安装，不影响前端的安装与构建。
+前端和后端由同一个 Cloudflare Worker 提供：`next build` 输出的 `out/` 作为静态资源，`/api/*` 由 `server/` 中的 Hono 应用处理，黄历数据缓存在 D1。`server/` 独立安装依赖，需要 Node.js 22.19 或更高版本。
+
+### 本地开发
+
+`npm run dev` 只启动前端，接口默认使用线上服务。需要调试后端时：
 
 ```bash
 npm --prefix server install
 cp server/.dev.vars.example server/.dev.vars   # 填入自己的密钥，该文件不会被提交
 npm --prefix server run db:init                # 首次运行时创建本地数据表
-npm run dev:server                             # http://localhost:8787
+npm run build                                  # Worker 需要 out/ 目录
+npm run dev:server                             # http://localhost:8787，包含页面与接口
 ```
 
-前端默认请求线上服务；要连接本地后端，用 `NEXT_PUBLIC_API_HOST=http://localhost:8787 npm run dev` 启动。
+要让 `npm run dev` 连接本地后端，在 `.env.local` 中设置 `NEXT_PUBLIC_API_HOST=http://localhost:8787/api`。
+
+### 接口
 
 | 接口 | 说明 |
 | --- | --- |
-| `/weather/now?location=经度,纬度` | 实时天气 |
-| `/weather/7day?location=经度,纬度` | 七天预报 |
-| `/city/lookup?location=经度,纬度` | 城市名称 |
-| `/date?date=YYYY-MM-DD`、`/month?month=YYYY-M`、`/today` | 黄历信息，结果缓存在 D1 |
-| `/solar-terms?year=YYYY` | 全年节气 |
+| `/api/weather/now?location=经度,纬度` | 实时天气 |
+| `/api/weather/7day?location=经度,纬度` | 七天预报 |
+| `/api/city/lookup?location=经度,纬度` | 城市名称 |
+| `/api/date?date=YYYY-MM-DD`、`/api/month?month=YYYY-M`、`/api/today` | 黄历信息 |
+| `/api/solar-terms?year=YYYY` | 全年节气 |
 
-密钥通过 Worker secrets 提供，清单见 `server/.dev.vars.example`。在 `server/` 目录中逐个执行 `npx wrangler secret put <名称>`，全部设置好之后再运行 `npm run deploy:server`。
+### 部署
+
+1. 域名的 DNS 需要托管在 Cloudflare，绑定的域名在 `server/wrangler.jsonc` 的 `routes` 中设置。
+2. 首次部署前，在 `server/` 目录中逐个执行 `npx wrangler secret put <名称>`，清单见 `server/.dev.vars.example`。
+3. 执行 `npm run deploy`，构建前端并一起发布。
 
 ## 📄 许可证
 

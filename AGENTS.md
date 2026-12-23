@@ -8,13 +8,15 @@ This project is a Next.js App Router application.
 - `service/`: API access layer for calendar and weather endpoints.
 - `lib/`: shared utilities (for example `cn` and browser geolocation helpers).
 - `public/`: static assets (`*.svg`, icons).
-- `server/`: the backend, a Cloudflare Worker (Hono + D1) with its own `package.json`; it is not an npm workspace, so the Cloudflare Pages build of the frontend stays unchanged.
+- `server/`: the Cloudflare Worker (Hono + D1) that serves the static export in `out/` and the API under `/api/*`. It has its own `package.json` and is not an npm workspace.
+- `functions/`: used by the retired Cloudflare Pages project only; it redirects the old address to the new domain.
 
 ## Build, Test, and Development Commands
 - `npm install`: install dependencies.
 - `npm run dev`: start local development server with Turbopack (`http://localhost:3000`).
 - `npm run build`: create a production build.
 - `npm run start`: run the production build locally.
+- `npm run deploy`: build the frontend and deploy it together with the API as one Worker.
 - `npm run lint`: run ESLint with Next.js + TypeScript rules; required before opening a PR.
 
 If you use `pnpm`, keep lockfile updates intentional (`pnpm-lock.yaml` exists alongside `package-lock.json`).
@@ -57,6 +59,6 @@ No automated test framework is currently configured, and no coverage threshold i
   - Screenshot or GIF for UI changes
 
 ## Security & Configuration Tips
-- `service/index.ts` currently uses a hardcoded API host; prefer environment variables for future endpoint changes.
+- `service/index.ts` calls the API on the same origin (`/api`); override it with `NEXT_PUBLIC_API_HOST`.
 - Backend credentials are Worker secrets read from `env` (see `server/.dev.vars.example`). This repository is public: never put them in source files.
 - Geolocation is browser-based; preserve graceful handling for denied permissions when updating weather/location flows.

@@ -1,9 +1,24 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // The deployed name is part of the public API host, so keep it.
-  "name": "hono-date",
+  // One Worker serves both the static frontend and the API under /api.
+  "name": "desktop-datetime",
   "main": "src/index.ts",
   "compatibility_date": "2025-03-01",
+  // Needs the DNS of imbingo.top to be hosted on Cloudflare.
+  "routes": [
+    {
+      "pattern": "desktop-datetime.imbingo.top",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    // Output of `next build` in the repository root.
+    "directory": "../out",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
   "triggers": {
     "crons": ["0 0 L * *"]
   },

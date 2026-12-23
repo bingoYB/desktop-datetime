@@ -8,8 +8,8 @@ import { RateLimiter } from "./utils/RateLimiter";
 
 const app = new Hono<{ Bindings: Env }>();
 
-app.use("/*", cors());
-app.route("/", honoAppRoute);
+app.use("/api/*", cors());
+app.route("/api", honoAppRoute);
 
 const worker: ExportedHandler<Env> = {
   fetch: app.fetch,

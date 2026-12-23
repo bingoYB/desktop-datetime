@@ -8,10 +8,6 @@ import { getDatesInMonth } from "../utils";
 
 const honoAppRoute = new Hono<{ Bindings: Env }>();
 
-honoAppRoute.get("/", (c) => {
-  return c.text("Hello Hono!");
-});
-
 honoAppRoute.get("/today", async (c) => {
   return c.json(await getTodayInfo(c.env));
 });

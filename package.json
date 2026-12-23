@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "dev:server": "npm --prefix server run dev",
-    "deploy:server": "npm --prefix server run deploy"
+    "deploy": "npm run build && npm --prefix server run deploy"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
