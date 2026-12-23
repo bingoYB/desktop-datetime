@@ -1,6 +1,5 @@
-const API_HOST =
-  process.env.NEXT_PUBLIC_API_HOST ??
-  "https://hono-date.bingoying666.workers.dev"
+// In production the same Worker serves the site and the API.
+const API_HOST = process.env.NEXT_PUBLIC_API_HOST ?? "/api"
 
 export interface WeatherNow {
   obsTime: string
