@@ -5,18 +5,19 @@ This project is a Next.js App Router application.
 - `app/`: route entry files (`layout.tsx`, `page.tsx`) and global styles in `app/globals.css`.
 - `components/`: UI components; main screen logic lives in `DesktopCalendarClock.tsx`.
 - `hooks/`: reusable state/data hooks such as `useCalendar` and `useWeather`.
-- `service/`: API access layer for calendar and weather endpoints.
+- `service/`: browser-side weather and city API clients and response conversion.
 - `lib/`: shared utilities (for example `cn` and browser geolocation helpers).
 - `public/`: static assets (`*.svg`, icons).
-- `server/`: the Cloudflare Worker (Hono + D1) that serves the static export in `out/` and the API under `/api/*`. It has its own `package.json` and is not an npm workspace.
+- `server/`: Wrangler configuration and dependencies only. The Cloudflare Worker serves static files from `out/`. It has its own `package.json` and is not an npm workspace.
 - `functions/`: used by the retired Cloudflare Pages project only; it redirects the old address to the new domain.
 
 ## Build, Test, and Development Commands
 - `npm install`: install dependencies.
 - `npm run dev`: start local development server with Turbopack (`http://localhost:3000`).
 - `npm run build`: create a production build.
-- `npm run start`: run the production build locally.
-- `npm run deploy`: build the frontend and deploy it together with the API as one Worker.
+- `npm test`: run the offline weather and city tests with Node.js.
+- `npm run dev:server`: preview the static build locally after `npm --prefix server install`.
+- `npm run deploy`: build and publish the static frontend to the existing Worker.
 - `npm run lint`: run ESLint with Next.js + TypeScript rules; required before opening a PR.
 
 If you use `pnpm`, keep lockfile updates intentional (`pnpm-lock.yaml` exists alongside `package-lock.json`).
@@ -27,7 +28,7 @@ If you use `pnpm`, keep lockfile updates intentional (`pnpm-lock.yaml` exists al
 - Naming patterns:
   - Components: PascalCase (`SettingsModal.tsx`)
   - Hooks: `useXxx` (`useWeather.ts`)
-  - Utilities/services: descriptive camelCase exports (`getTodayWeather`)
+  - Utilities/services: descriptive camelCase exports (`getWeather`)
 - Prefer `@/*` path aliases for internal imports.
 - Keep data fetching and transformation in `hooks/` + `service/`, not inside presentational JSX blocks.
 
@@ -42,7 +43,7 @@ If you use `pnpm`, keep lockfile updates intentional (`pnpm-lock.yaml` exists al
 - Any UI refactor must include manual responsive checks in `npm run dev` for both portrait mobile and desktop.
 
 ## Testing Guidelines
-No automated test framework is currently configured, and no coverage threshold is enforced.
+Service tests use Node's built-in test runner. No coverage threshold is enforced.
 - Minimum check for each change:
   1. `npm run lint`
   2. Manual verification in `npm run dev` (calendar grid, clock ticking, weather display, fullscreen/settings interactions)
@@ -59,6 +60,5 @@ No automated test framework is currently configured, and no coverage threshold i
   - Screenshot or GIF for UI changes
 
 ## Security & Configuration Tips
-- `service/index.ts` calls the API on the same origin (`/api`); override it with `NEXT_PUBLIC_API_HOST`.
-- Backend credentials are Worker secrets read from `env` (see `server/.dev.vars.example`). This repository is public: never put them in source files.
-- Geolocation is browser-based; preserve graceful handling for denied permissions when updating weather/location flows.
+- The browser calls Open-Meteo and Photon directly. Keep these requests keyless and preserve source attribution.
+- Preserve manual city selection when geolocation is denied. Saved manual cities must work without asking for device location.

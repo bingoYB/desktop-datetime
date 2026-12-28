@@ -6,7 +6,7 @@ import { useWeather } from "@/hooks/useWeather"
 
 export function DesktopCalendarClock() {
   const clock = useClock("minute")
-  const { weather, status, coordinates, retry } = useWeather([clock.year, clock.month, clock.date])
+  const { weather, status, coordinates, retry, city, cityName, selectCity, stale } = useWeather(clock.now)
 
   return (
     <Dashboard
@@ -15,6 +15,8 @@ export function DesktopCalendarClock() {
       weatherStatus={status}
       coordinates={coordinates}
       onRetryWeather={retry}
+      location={{ city, cityName, onSelect: selectCity }}
+      stale={stale}
     />
   )
 }

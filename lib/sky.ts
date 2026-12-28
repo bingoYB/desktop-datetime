@@ -63,8 +63,7 @@ export function getFallbackCoordinates(date: Date): Coordinates {
   return { latitude: 32, longitude: (-date.getTimezoneOffset() / 60) * 15 }
 }
 
-export function getSolarDay(date: Date, coordinates: Coordinates): SolarDay {
-  const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+export function getSolarDay(midnight: number, coordinates: Coordinates): SolarDay {
   const step = 1440 / SAMPLES_PER_DAY
   const curve = Array.from({ length: SAMPLES_PER_DAY + 1 }, (_, index) =>
     getSunAltitude(midnight + index * step * 60_000, coordinates)
@@ -212,6 +211,20 @@ function toHex([l, a, b]: Lab): string {
     .join("")}`
 }
 
+/** Channels of a hex colour, ready for `rgb(<channels> / <alpha>)`. */
+export function toChannels(hex: string): string {
+  return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)).join(" ")
+}
+
+/** Same as `color-mix(in srgb, …)`, which Safari only knows from 16.2. */
+function mixHex(color: string, share: number, other: string): string {
+  const others = toChannels(other).split(" ").map(Number)
+  const channels = toChannels(color).split(" ").map((channel, index) =>
+    Math.round(Number(channel) * share + others[index] * (1 - share))
+  )
+  return `#${channels.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`
+}
+
 function sampleKeyframes(keyframes: SkyKeyframe[], altitude: number): SkyStops {
   const next = keyframes.findIndex((frame) => frame.altitude >= altitude)
   if (next === 0) return keyframes[0].stops
@@ -235,6 +248,8 @@ export interface SkyPalette {
   inkFaint: string
   accent: string
   onAccent: string
+  /** Background of the settings. */
+  sheet: string
 }
 
 export function getSkyPalette(
@@ -280,20 +295,24 @@ export function getSkyPalette(
   const accentBase = isDark ? mix(low, horizon, horizonWeight / (lowWeight + horizonWeight || 1)) : low
   const accentChroma = Math.max(0.115 * Math.sqrt(grade.chroma), Math.hypot(accentBase[1], accentBase[2]))
 
+  const ground = toHex(
+    isDark
+      ? withChroma(graded[1], 0.148 + daylight * 0.03, 0.016 + daylight * 0.008)
+      : withChroma(graded[2], 0.945 + daylight * 0.025, 0.012)
+  )
+  const ink = toHex(withChroma(graded[1], isDark ? 0.965 : 0.23, isDark ? 0.006 : 0.03))
+
   return {
     isDark,
     stops: stops.map(toHex) as SkyPalette["stops"],
     disc: toHex(lab(disc)),
     discOpacity: grade.chroma >= 0.8 ? 1 : isDark ? (grade.chroma >= 0.5 ? 0.3 : 0.16) : 0,
-    ground: toHex(
-      isDark
-        ? withChroma(graded[1], 0.148 + daylight * 0.03, 0.016 + daylight * 0.008)
-        : withChroma(graded[2], 0.945 + daylight * 0.025, 0.012)
-    ),
-    ink: toHex(withChroma(graded[1], isDark ? 0.965 : 0.23, isDark ? 0.006 : 0.03)),
+    ground,
+    ink,
     inkSoft: toHex(withChroma(graded[1], isDark ? 0.765 : 0.45, isDark ? 0.018 : 0.03)),
     inkFaint: toHex(withChroma(graded[1], isDark ? 0.6 : 0.56, isDark ? 0.02 : 0.026)),
     accent: toHex(withChroma(accentBase, isDark ? 0.84 : 0.51, accentChroma)),
     onAccent: toHex(withChroma(graded[0], isDark ? 0.2 : 0.99, isDark ? 0.05 : 0.004)),
+    sheet: mixHex(ink, 0.06, ground),
   }
 }

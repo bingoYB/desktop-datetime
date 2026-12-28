@@ -329,14 +329,58 @@
   min-width: 0;
 }
 
+.weather-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.weather-updated {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.weather-city {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 28px;
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.weather-city svg {
+  flex: none;
+}
+
+.weather-city:hover,
+.weather-city:hover .weather-place,
+.weather-stale {
+  color: var(--accent);
+}
+
+.weather-stale {
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .weather-condition {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.55em;
+  overflow-wrap: anywhere;
   font-size: calc(21px * var(--scale));
   font-weight: 600;
   line-height: 1.3;
 }
 
 .weather-condition span {
-  margin-left: 0.55em;
   color: var(--ink-soft);
   font-family: var(--font-numeric);
   font-weight: 500;
@@ -411,13 +455,24 @@
 }
 
 @container (max-width: 300px) {
-  .weather-condition {
-    font-size: 18px;
+  .weather-now {
+    gap: 8px;
   }
 
   .weather-place {
     font-size: 14px;
   }
+}
+
+@container (max-width: 369px) {
+  .weather-condition {
+    font-size: clamp(15px, 5.8cqw, 21px);
+  }
+}
+
+/* Leave space for the weather description even with a two-digit frost. */
+.weather-now[data-long-temp="true"] .weather-temp {
+  font-size: clamp(38px, min(50cqh, 16cqw), 168px);
 }
 
 /* On its own on a wide, shallow screen the reading can be much larger. */
@@ -458,8 +513,33 @@
   gap: 6px;
 }
 
-.weather-empty .text-button {
+.weather-actions {
+  display: flex;
+  gap: 12px;
   margin-top: 6px;
+}
+
+.weather-actions .text-button:first-child {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@container (max-height: 115px) {
+  .weather-facts {
+    padding-top: 4px !important;
+  }
+
+  .weather-condition {
+    font-size: 16px;
+  }
+
+  .weather-actions {
+    margin-top: 0;
+  }
+
+  .weather-actions .text-button {
+    min-height: 32px;
+  }
 }
 
 /* ------------------------------------------------------------ forecast */
@@ -933,6 +1013,27 @@
   white-space: nowrap;
 }
 
+.weather-credits {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.weather-credits a,
+.city-note a {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--ink-rgb) / 0.3);
+  text-underline-offset: 3px;
+}
+
+.weather-credits a:hover,
+.city-note a:hover {
+  color: var(--ink);
+}
+
 .controls-pages {
   display: flex;
   grid-column: 2;
@@ -1012,6 +1113,144 @@
   padding: 0 12px;
 }
 
+/* -------------------------------------------------------------- cities */
+
+.city-setting,
+.city-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+  font-size: 16px;
+}
+
+.city-setting {
+  margin: -14px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.city-setting span {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-soft);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.city-setting svg,
+.city-option svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.city-picker {
+  --offset: clamp(14px, 14vh, 136px);
+  width: min(424px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100vh - var(--offset) - 14px);
+  max-height: calc(100dvh - var(--offset) - 14px);
+  margin: var(--offset) auto auto;
+  padding: 0;
+  overscroll-behavior: contain;
+  border-radius: 18px;
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 12px 64px rgb(0 0 0 / 0.2);
+}
+
+.city-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: inherit;
+  padding: 16px 20px 20px;
+}
+
+.city-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgb(var(--ink-rgb) / 0.08);
+  color: var(--ink-soft);
+}
+
+.city-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.city-search input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.city-search input:focus-visible {
+  outline: none;
+}
+
+.city-results {
+  max-height: 340px;
+  padding: 0 4px;
+  margin: 0 -4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.city-results p {
+  padding: 12px 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.city-option {
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.city-option:focus-visible {
+  outline-offset: -2px;
+}
+
+.city-results li + li,
+.city-option + .city-option {
+  border-top: 1px solid var(--line);
+}
+
+button.city-option {
+  cursor: pointer;
+}
+
+.city-option span {
+  flex: 1;
+  min-width: 0;
+}
+
+button.city-option:hover span,
+.city-setting:hover span {
+  color: var(--accent);
+}
+
+.city-option small,
+.city-note {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-height: 480px) {
+  .city-picker { --offset: 12px; }
+  .city-body { gap: 8px; padding-block: 8px; }
+}
+
 /* ------------------------------------------------------------ settings */
 
 .settings {
@@ -1027,7 +1266,8 @@
   color: var(--ink);
 }
 
-.settings::backdrop {
+.settings::backdrop,
+.city-picker::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
 
@@ -1277,22 +1517,52 @@
 @media (max-width: 599px) {
   /* Both groups of buttons move to the edges to make room for more screens. */
   .controls {
-    grid-template-columns: 0 auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     padding-left: calc(var(--page-padding) - 12px);
   }
 
+  .controls > .controls-label,
+  .weather-credits {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .weather-credits {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    font-size: 11px;
+  }
+
+  .controls-pages {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .controls-pages .icon-button {
+    width: clamp(28px, 9vw, 40px);
+  }
+
   .page-dot {
-    width: 22px;
+    width: min(5vw, 22px);
+  }
+
+  .page-dot[aria-current="page"]::before {
+    width: min(4.4vw, 22px);
   }
 
   .weather-now {
-    gap: 12px;
+    gap: clamp(8px, 10cqw - 20px, 12px);
   }
 }
 
 @media (max-width: 599px), (max-height: 459px) {
   .controls-label {
     visibility: hidden;
+  }
+
+  .weather-credits .controls-label {
+    display: none;
   }
 }
 

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic"
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, SlidersHorizontal } from "lucide-react"
 import { AlmanacPanel } from "@/components/AlmanacPanel"
 import { CalendarPanel } from "@/components/CalendarPanel"
+import { CityPicker, type CityPickerProps } from "@/components/CityPicker"
 import { ClockPanel, ClockStrip } from "@/components/ClockPanel"
 import { ForecastPanel } from "@/components/ForecastPanel"
 import { SettingsModal } from "@/components/SettingsModal"
@@ -19,7 +20,7 @@ import { useSky } from "@/hooks/useSky"
 import type { WeatherData, WeatherStatus } from "@/hooks/useWeather"
 import { getLayoutMetrics, getPageLabel, packPages, type PanelId } from "@/lib/dashboard-layout"
 import { getAlmanac } from "@/lib/lunar-calendar"
-import type { Coordinates } from "@/lib/sky"
+import { toChannels, type Coordinates } from "@/lib/sky"
 import { resolveWeatherScene } from "@/lib/weather-scene"
 import "./dashboard.css"
 
@@ -31,11 +32,15 @@ interface DashboardProps {
   weatherStatus: WeatherStatus
   coordinates: Coordinates | null
   onRetryWeather: () => void
+  location?: Omit<CityPickerProps, "onClose">
+  stale?: boolean
 }
 
-export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWeather }: DashboardProps) {
+export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWeather, location, stale }: DashboardProps) {
   const { preferences, updatePreferences } = useDisplayPreferences()
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isChoosingCity, setIsChoosingCity] = useState(false)
+  const openCityPicker = location ? () => setIsChoosingCity(true) : undefined
   const fullscreen = useFullscreen()
   const animationAllowed = useAnimationAllowed()
 
@@ -46,7 +51,7 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
   const almanac = useMemo(() => getAlmanac(today), [today])
 
   const scene = weather?.today ? resolveWeatherScene(weather.today.icon) : "sunny"
-  const sky = useSky(now, coordinates, scene, preferences.theme)
+  const sky = useSky(now, coordinates, scene, preferences.theme, location?.city?.timezone)
   const { palette } = sky
 
   /* ---------------------------------------------------------- screens */
@@ -104,7 +109,7 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
   }, [viewport.width, pages.length])
 
   useEffect(() => {
-    if (isSettingsOpen) return
+    if (isSettingsOpen || isChoosingCity) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === "ArrowLeft") goTo(currentPage.current - 1)
@@ -114,14 +119,23 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [goTo, isSettingsOpen])
+  }, [goTo, isSettingsOpen, isChoosingCity])
 
   /* ----------------------------------------------------------- render */
 
   const renderPanel = (id: PanelId) => {
     switch (id) {
       case "weather":
-        return <WeatherPanel weather={weather} status={weatherStatus} onRetry={onRetryWeather} />
+        return (
+          <WeatherPanel
+            weather={weather}
+            status={weatherStatus}
+            onRetry={onRetryWeather}
+            onChooseCity={openCityPicker}
+            cityName={location?.cityName}
+            stale={stale}
+          />
+        )
       case "forecast":
         return <ForecastPanel forecast={forecast} />
       case "calendar":
@@ -140,10 +154,12 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
     "--sky-4": palette.stops[3],
     "--ground": palette.ground,
     "--ink": palette.ink,
+    "--ink-rgb": toChannels(palette.ink),
     "--ink-soft": palette.inkSoft,
     "--ink-faint": palette.inkFaint,
     "--accent": palette.accent,
     "--on-accent": palette.onAccent,
+    "--sheet": palette.sheet,
     "--scale": metrics.scale,
     "--page-padding": `${metrics.padding}px`,
     "--column-gap": `${metrics.columnGap}px`,
@@ -152,6 +168,9 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
   } as CSSProperties
 
   const showBackdrop = preferences.weatherEffects && !preferences.powerSaving && animationAllowed
+  const showCredits = location && weather && pages[activePage]?.columns.some((column) =>
+    column.panels.some(({ id }) => id === "weather" || id === "forecast")
+  )
 
   return (
     <div
@@ -212,7 +231,17 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
       </div>
 
       <footer className="controls">
-        <p className="controls-label">{pages.length > 1 && getPageLabel(pages[activePage])}</p>
+        {showCredits ? (
+          <p className="weather-credits">
+            {pages.length > 1 && <span className="controls-label">{getPageLabel(pages[activePage])}</span>}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+            {!location.city && location.cityName && (
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" aria-label="© OpenStreetMap contributors">© OSM</a>
+            )}
+          </p>
+        ) : (
+          <p className="controls-label">{pages.length > 1 && getPageLabel(pages[activePage])}</p>
+        )}
 
         {pages.length > 1 ? (
           <nav className="controls-pages" aria-label="切换屏幕">
@@ -263,7 +292,19 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
         onChange={updatePreferences}
         pages={pages}
         aspectRatio={viewport.height > 0 ? viewport.width / viewport.height : 1.5}
+        cityName={location?.cityName}
+        onChooseCity={openCityPicker}
       />
+      {isChoosingCity && location && (
+        <CityPicker
+          {...location}
+          onClose={() => setIsChoosingCity(false)}
+          onSelect={(city) => {
+            location.onSelect(city)
+            setIsChoosingCity(false)
+          }}
+        />
+      )}
     </div>
   )
 }

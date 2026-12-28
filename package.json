@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test": "node --experimental-strip-types --test service/*.test.mjs",
     "dev:server": "npm --prefix server run dev",
     "deploy": "npm run build && npm --prefix server run deploy"
   },

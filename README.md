@@ -21,6 +21,7 @@
 ## ✨ 功能特性
 
 ### 🌤️ 沉浸式天气系统
+- **选择城市** 支持自动定位，也可以按名称搜索并记住手动选择的城市。
 - **天色时钟**: 巨型数字就是一扇窗，里面的天空颜色随太阳高度与当前天气变化，太阳或月亮也在其中移动。
 - **动态背景**: 实时渲染的雨、雪、雾、星空背景（关闭省电模式后可用）。
 - **丰富的天气场景**: 支持晴天、晴夜、多云、雨、雪、雾、雷暴和大风等多种天气状况。
@@ -31,7 +32,7 @@
 - **农历支持**: 内置农历（阴历）支持，在公历日期旁显示传统农历日期。
 - **节气与调休**: 显示节日、节气，以及法定节假日的“休”与“班”。
 - **每日宜忌**: 干支、“宜”与“忌”，以及距离下一个节气的天数。
-- **日月**: 在本地计算日出日落、昼长与月相；没有定位权限时按时区估算。
+- **日月**: 日出日落、昼长、太阳轨迹与月相；没有定位也未选择城市时按设备时区估算。
 - **实时时钟**: 精确到秒的数字时钟，并显示时段与时辰。
 
 ### 🎨 优雅的用户体验
@@ -41,50 +42,63 @@
 - **响应式布局**: 从 320px 手机（横竖屏）、Surface Go 到超宽与 4K 显示器，按可用空间而不是设备型号排版。
 - **全屏体验**: 支持一键切换全屏，打造无干扰的类似 Kiosk 的展示体验。
 
-## 🚀 开发命令
+### 选择天气城市
+
+允许定位可查看当地天气，也可以点击天气面板上的城市名或「选择城市」，在搜索结果中按地区选中城市。保存后，重新打开页面无需再授权定位。
+
+- 在「显示设置 → 天气城市」也能切换城市或恢复自动定位。
+- 天气、日出日落和天色跟随所选城市。时钟、月历和黄历保持设备日期与时间。
+
+## 🚀 本地开发
+
+需要 Node.js 22.19 或更高版本（推荐版本见 [.node-version](.node-version)）。
 
 ```bash
 npm install
-npm run dev
-npm run lint
-npm run build
+npm run dev     # http://localhost:3000
 ```
+
+应用在浏览器里直接请求天气和地名，无需后端、数据库或 API 密钥。
+
+| 命令 | 说明 |
+| --- | --- |
+| `npm run dev` | 启动前端开发服务器 |
+| `npm run lint` | 运行 ESLint |
+| `npm test` | 离线验证天气转换、城市查询与异常处理 |
+| `npm run build` | 构建静态站点到 `out/` |
+| `npm run dev:server` | 用 Wrangler 在本地预览 `out/` |
+| `npm run deploy` | 构建并发布到原 Cloudflare Worker |
+
+项目配置了 `output: 'export'`，构建结果是纯静态文件。预览时先安装下文所列的 Wrangler 依赖并运行 `npm run build`，再运行 `npm run dev:server`，也可以直接用静态服务器托管 `out/`。
 
 开发时可用 `/weather-preview` 查看任意天气与时刻，例如 `/weather-preview?scene=rain&minute=1024`；加上 `&bare` 隐藏调试控件。
 
-## 🧩 后端与部署
+## 🌦️ 数据来源与隐私
 
-前端和后端由同一个 Cloudflare Worker 提供：`next build` 输出的 `out/` 作为静态资源，`/api/*` 由 `server/` 中的 Hono 应用处理，黄历数据缓存在 D1。`server/` 独立安装依赖，需要 Node.js 22.19 或更高版本。
+| 功能 | 数据来源 | 发送的数据 |
+| --- | --- | --- |
+| 当前天气与七天预报 | [Open-Meteo Forecast](https://open-meteo.com/en/docs) | 经纬度，保留两位小数 |
+| 手动搜索城市 | [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api) 和 [GeoNames](https://www.geonames.org/) | 搜索词 |
+| 自动定位后的地名 | [Photon](https://github.com/komoot/photon) 和 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | 经纬度，保留两位小数 |
+| 农历、节气、宜忌、调休、日月 | 浏览器本地计算 | 无 |
 
-### 本地开发
+城市选择、最近的天气和自动定位地名保存在当前浏览器的 `localStorage`。自动定位依赖浏览器权限，需要 HTTPS 或 localhost。相同坐标优先使用已缓存的地名，天气刷新时不重复反查。地名查询失败时显示「当前位置」，不影响天气。Photon 公共实例仅适用于偶尔查询。
 
-`npm run dev` 只启动前端，接口默认使用线上服务。需要调试后端时：
+天气来自模型数据，页面将天气码转换为中文和图标，气温取整，风速换算为风级，降水显示近 15 分钟累计量。数据按 [CC BY 4.0](https://open-meteo.com/en/licence) 署名使用。[Open-Meteo 免费 API](https://open-meteo.com/en/terms) 仅供非商业使用，受调用额度限制。
+
+## ☁️ 部署
+
+沿用 Cloudflare Worker 和原有域名。Worker 只托管 `out/`，无需配置数据库、定时任务或密钥。首次使用时在仓库根目录安装 Wrangler 依赖。
 
 ```bash
 npm --prefix server install
-cp server/.dev.vars.example server/.dev.vars   # 填入自己的密钥，该文件不会被提交
-npm --prefix server run db:init                # 首次运行时创建本地数据表
-npm run build                                  # Worker 需要 out/ 目录
-npm run dev:server                             # http://localhost:8787，包含页面与接口
 ```
 
-要让 `npm run dev` 连接本地后端，在 `.env.local` 中设置 `NEXT_PUBLIC_API_HOST=http://localhost:8787/api`。
+若部署到自己的账号，请先在 [server/wrangler.jsonc](server/wrangler.jsonc) 中替换自定义域名。登录 Cloudflare 后在仓库根目录执行发布命令。
 
-### 接口
-
-| 接口 | 说明 |
-| --- | --- |
-| `/api/weather/now?location=经度,纬度` | 实时天气 |
-| `/api/weather/7day?location=经度,纬度` | 七天预报 |
-| `/api/city/lookup?location=经度,纬度` | 城市名称 |
-| `/api/date?date=YYYY-MM-DD`、`/api/month?month=YYYY-M`、`/api/today` | 黄历信息 |
-| `/api/solar-terms?year=YYYY` | 全年节气 |
-
-### 部署
-
-1. 域名的 DNS 需要托管在 Cloudflare，绑定的域名在 `server/wrangler.jsonc` 的 `routes` 中设置。
-2. 首次部署前，在 `server/` 目录中逐个执行 `npx wrangler secret put <名称>`，清单见 `server/.dev.vars.example`。
-3. 执行 `npm run deploy`，构建前端并一起发布。
+```bash
+npm run deploy
+```
 
 ## 📄 许可证
 
@@ -99,7 +113,8 @@ Surface Go 横屏（1280×853、1200×800 等）默认分成两屏；把“每�
 - 每秒更新只发生在时钟组件；日历按本地午夜更新。
 - 页面隐藏时停止时钟计时器、卸载天气动效并暂停天气轮询；回到前台立即校时。
 - 普通模式仍支持动态天气，但只按需要加载对应渲染器，雨雪雾画布像素比限制为 1，并遵循系统「减少动态效果」。
-- 天气保持原有的 4 小时刷新间隔，连续失败后的轮询重试有上限。
+- 页面可见时，当前天气每 15 分钟刷新，七天预报每 4 小时刷新。城市名旁显示上次成功获取当前天气的设备时间。回到前台时立即检查缓存，只补取过期的数据。
+- 首次加载、切换位置或当地跨日时合并请求当前天气与七天预报。请求失败时自动重试两次，保留同一地点当天的旧数据并标记为缓存，之后继续按正常间隔刷新。
 
 展示时请使用 `npm run build` 生成的 `out/` 静态站点，通过静态服务器或现有托管服务访问。此项目配置了 `output: 'export'`，无需在 Surface Go 上长期运行 `npm run dev`，也不使用 `next start`。
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, type ReactNode } from "react"
-import { ArrowDown, ArrowUp, X } from "lucide-react"
+import { ArrowDown, ArrowUp, ChevronRight, MapPin, X } from "lucide-react"
 import {
   DEFAULT_PREFERENCES,
   type DisplayPreferences,
@@ -125,9 +125,11 @@ interface SettingsModalProps {
   onChange: (patch: Partial<DisplayPreferences>) => void
   pages: DashboardPage[]
   aspectRatio: number
+  cityName?: string
+  onChooseCity?: () => void
 }
 
-export function SettingsModal({ isOpen, onClose, preferences, onChange, pages, aspectRatio }: SettingsModalProps) {
+export function SettingsModal({ isOpen, onClose, preferences, onChange, pages, aspectRatio, cityName, onChooseCity }: SettingsModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const { panels } = preferences
 
@@ -166,6 +168,15 @@ export function SettingsModal({ isOpen, onClose, preferences, onChange, pages, a
             <X />
           </button>
         </header>
+
+        {onChooseCity && (
+          <button type="button" className="city-setting" onClick={onChooseCity} aria-haspopup="dialog">
+            <MapPin size={18} aria-hidden="true" />
+            天气城市
+            <span>{cityName || "自动定位"}</span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        )}
 
         <Section title="显示内容">
           <p className="settings-note">
@@ -230,6 +241,15 @@ export function SettingsModal({ isOpen, onClose, preferences, onChange, pages, a
           />
         </Section>
 
+        {onChooseCity && (
+          <p className="city-note">
+            天气数据来自 <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+            （<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>），
+            气温取整，风速换算为风级。降水为近 15 分钟累计量。自动定位的地名来自{" "}
+            <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a> 和{" "}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>。
+          </p>
+        )}
         <button type="button" className="text-button" onClick={() => onChange(DEFAULT_PREFERENCES)}>
           恢复默认设置
         </button>

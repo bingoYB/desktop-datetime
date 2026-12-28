@@ -1,8 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // One Worker serves both the static frontend and the API under /api.
   "name": "desktop-datetime",
-  "main": "src/index.ts",
   "compatibility_date": "2025-03-01",
   // Needs the DNS of imbingo.top to be hosted on Cloudflare.
   "routes": [
@@ -11,24 +9,16 @@
       "custom_domain": true
     }
   ],
-  // Some credentials are plain variables set in the dashboard; do not wipe them on deploy.
   "keep_vars": true,
   "workers_dev": true,
   "preview_urls": true,
   "assets": {
     // Output of `next build` in the repository root.
     "directory": "../out",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
+    "not_found_handling": "404-page"
   },
+  // Explicitly remove the former calendar schedule on the next deployment.
   "triggers": {
-    "crons": ["0 0 L * *"]
-  },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "date-time",
-      "database_id": "3ffa79cb-773b-4aa9-aa3c-5de6a819549d"
-    }
-  ]
+    "crons": []
+  }
 }

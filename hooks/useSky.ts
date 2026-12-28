@@ -40,28 +40,44 @@ function getDiscPosition(minute: number, altitude: number, solar: SolarDay) {
   return { discX: 0.06 + progress * 0.88, discY: 0.86 - Math.sin(progress * Math.PI) * 0.62 }
 }
 
+function cityMinute(now: Date, timeZone?: string) {
+  if (timeZone) {
+    try {
+      const time = now.toLocaleTimeString("en-GB", {
+        timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit",
+      })
+      const [hours, minutes] = time.split(":").map(Number)
+      if (Number.isFinite(hours + minutes)) return hours * 60 + minutes
+    } catch {
+      // Fall back to device time on systems with older time-zone data.
+    }
+  }
+  return now.getHours() * 60 + now.getMinutes()
+}
+
 export function useSky(
   now: Date,
   coordinates: Coordinates | null,
   scene: WeatherScene,
-  theme: ThemePreference
+  theme: ThemePreference,
+  timeZone?: string
 ): SkyState {
-  const dayKey = now.toDateString()
+  // Anchor the 24-hour chart to the selected city's wall time, even across the date line.
+  const minuteOfDay = cityMinute(now, timeZone)
+  const midnight = (Math.floor(now.getTime() / 60_000) - minuteOfDay) * 60_000
   const latitude = coordinates?.latitude
   const longitude = coordinates?.longitude
 
   const { position, solar } = useMemo(() => {
-    const date = new Date(dayKey)
     const place =
       latitude !== undefined && longitude !== undefined
         ? { latitude, longitude }
-        : getFallbackCoordinates(date)
-    return { position: place, solar: getSolarDay(date, place) }
-  }, [dayKey, latitude, longitude])
+        : getFallbackCoordinates(new Date(midnight))
+    return { position: place, solar: getSolarDay(midnight, place) }
+  }, [midnight, latitude, longitude])
 
   return useMemo(() => {
     const altitude = getSunAltitude(now.getTime(), position)
-    const minuteOfDay = now.getHours() * 60 + now.getMinutes()
     const isDark = theme === "auto" ? altitude < -0.8 : theme === "dark"
 
     return {
@@ -72,5 +88,5 @@ export function useSky(
       palette: getSkyPalette(altitude, minuteOfDay < solar.noon, scene, isDark),
       ...getDiscPosition(minuteOfDay, altitude, solar),
     }
-  }, [now, position, scene, solar, theme])
+  }, [now, minuteOfDay, position, scene, solar, theme])
 }

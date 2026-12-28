@@ -4,7 +4,6 @@ import { useMemo, useState } from "react"
 import { Dashboard } from "@/components/Dashboard"
 import type { WeatherData } from "@/hooks/useWeather"
 import { WEATHER_SCENES, type WeatherScene } from "@/lib/weather-scene"
-import type { WeatherForecastDay, WeatherNow } from "@/service"
 
 const SCENES: Record<WeatherScene, { icon: string; text: string; temp: string }> = {
   sunny: { icon: "100", text: "晴", temp: "28" },
@@ -43,13 +42,13 @@ function getMockWeather(scene: WeatherScene, today: Date): WeatherData {
       precip: "0.4",
       cloud: "72",
       pressure: "1026",
-    } as WeatherNow,
+    },
     forecast: FORECAST.map(([low, high, iconDay, textDay], index) => {
       const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + index)
       const fxDate = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
         .map((part) => String(part).padStart(2, "0"))
         .join("-")
-      return { fxDate, tempMin: String(low), tempMax: String(high), iconDay, textDay } as WeatherForecastDay
+      return { fxDate, tempMin: String(low), tempMax: String(high), iconDay, textDay }
     }),
   }
 }

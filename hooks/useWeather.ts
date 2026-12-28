@@ -1,76 +1,104 @@
-import { useMemo } from "react"
-import { useRequest } from "ahooks"
+import { useEffect } from "react"
+import { useDocumentVisibility, useLocalStorageState, useRequest } from "ahooks"
 import { getLocation } from "@/lib/utils"
-import {
-  get7DaysWeather,
-  getTodayWeather,
-  getCityList,
-  type WeatherForecastDay,
-  type WeatherNow,
-} from "@/service"
+import type { WeatherReport } from "@/service"
+import { readCity, reverseCity, type City } from "@/service/cities"
+import { CURRENT_INTERVAL, readWeather, refreshWeather, weatherRefreshDelay, type CachedWeather } from "@/service/weatherCache"
 
-const POLLING_INTERVAL = 4 * 60 * 60 * 1000
-
-export interface WeatherData {
-  today: WeatherNow | null
-  forecast: WeatherForecastDay[]
+export interface WeatherData extends WeatherReport {
   cityName: string
+  updatedAt?: number
 }
 
 export type WeatherStatus = "locating" | "no-location" | "loading" | "ready" | "error"
 
-export function useWeather(refreshDeps: Array<string | number> = []) {
-  const {
-    data: coordinates,
-    loading: locating,
-    refresh: refreshLocation,
-  } = useRequest(getLocation)
-  const location = coordinates ? `${coordinates.longitude},${coordinates.latitude}` : null
-
-  const {
-    data: weather,
-    loading,
-    refresh: refreshWeather,
-  } = useRequest(
-    async (): Promise<WeatherData | null> => {
-      if (!location) return null
-
-      const [today, forecast, cityList] = await Promise.all([
-        getTodayWeather(location),
-        get7DaysWeather(location),
-        getCityList(location),
-      ])
-
-      const city = cityList[0]
-      const cityName = !city
-        ? ""
-        : city.adm2 && city.adm2 !== city.name
-          ? `${city.adm2} ${city.name}`
-          : city.name
-
-      return { today, forecast, cityName }
-    },
-    {
-      ready: Boolean(location),
-      refreshDeps: [location ?? "", ...refreshDeps],
-      pollingInterval: POLLING_INTERVAL,
-      pollingWhenHidden: false,
-      pollingErrorRetryCount: 2,
+function dayAt(now: Date, timezone?: string) {
+  if (timezone) {
+    try {
+      return now.toLocaleDateString("sv-SE", { timeZone: timezone })
+    } catch {
+      // Older devices may not know a recently added time zone.
     }
-  )
+  }
+  return now.toLocaleDateString("sv-SE")
+}
 
-  return useMemo(() => {
-    const status: WeatherStatus = weather?.today
-      ? "ready"
-      : !location
-        ? locating ? "locating" : "no-location"
-        : loading ? "loading" : "error"
+export function useWeather(now: Date) {
+  const [city, setCity] = useLocalStorageState<City | null>("desktop-city-v1", {
+    defaultValue: null,
+    deserializer: readCity,
+  })
+  const location = useRequest(getLocation, { ready: !city })
+  const coordinates = city ?? (location.loading ? null : location.data ?? null)
+  const point = coordinates ? `${coordinates.latitude.toFixed(2)},${coordinates.longitude.toFixed(2)}` : ""
+  const visible = useDocumentVisibility() === "visible"
 
-    return {
-      weather: weather ?? null,
-      status,
-      coordinates: coordinates ?? null,
-      retry: location ? refreshWeather : refreshLocation,
+  // A slow or unavailable reverse geocoder must never hold up the forecast.
+  const [address, saveAddress] = useLocalStorageState<{ point: string; name: string }>("desktop-area-v1")
+  const areaName = address?.point === point && typeof address.name === "string" ? address.name : ""
+  useRequest(async () => ({
+    point,
+    name: coordinates ? await reverseCity(coordinates) : "",
+  }), {
+    ready: visible && !city && !!coordinates && !areaName,
+    refreshDeps: [point],
+    onSuccess: (result) => { if (result.name) saveAddress(result) },
+    onError: () => { /* The UI falls back to “当前位置”. */ },
+  })
+
+  // A new location or local calendar day always needs a full report.
+  const key = `${point}/${dayAt(now, city?.timezone)}`
+  const [cache, saveWeather] = useLocalStorageState<CachedWeather | null>("desktop-weather-v1", {
+    defaultValue: null,
+    deserializer: readWeather,
+  })
+  const cached = cache?.key === key ? cache : null
+  const { run, cancel, loading, error, params, refresh } = useRequest(refreshWeather, {
+    manual: true, retryCount: 2, retryInterval: 60_000, onSuccess: saveWeather,
+    onError: () => { /* Shown in WeatherPanel. */ },
+  })
+
+  useEffect(() => {
+    if (!visible || !coordinates) return
+    const controller = new AbortController()
+    const update = () => {
+      if (document.visibilityState === "hidden") return
+      run(coordinates, key, cached, controller.signal)
+      // Success replaces this timer. After failed retries keep polling normally.
+      timer = setTimeout(update, CURRENT_INTERVAL)
     }
-  }, [coordinates, loading, locating, location, refreshLocation, refreshWeather, weather])
+    let timer = setTimeout(update, weatherRefreshDelay(cached, Date.now()))
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+      cancel()
+    }
+  }, [visible, coordinates, key, cached, run, cancel])
+
+  const selectCity = (selected: City | null) => {
+    if (selected) {
+      location.cancel()
+      location.mutate(null)
+    } else if (!city) {
+      location.refresh()
+    }
+    setCity(selected)
+  }
+
+  const cityName = city?.name || areaName
+  const failed = !!error && params?.[1] === key && params[2] === cached
+  const status: WeatherStatus = !coordinates
+    ? location.loading ? "locating" : "no-location"
+    : cached ? "ready" : !loading && failed ? "error" : "loading"
+
+  return {
+    weather: cached ? { ...cached.report, cityName, updatedAt: cached.time } : null,
+    status,
+    coordinates,
+    retry: coordinates ? refresh : location.refresh,
+    city,
+    cityName,
+    selectCity,
+    stale: !!cached && failed,
+  }
 }
