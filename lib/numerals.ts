@@ -102,7 +102,16 @@ function loop(pen: Pen, x: number, y: number, w: number, h: number, r: number): 
     .close()
 }
 
-function drawGlyph(char: string, x: number, y: number, width: number, height: number, stroke: number): string {
+function drawGlyph(
+  char: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  stroke: number,
+  /** Narrow boxes get a 1 with a plain stem; wide ones a foot, so the box stays filled. */
+  hasFoot = width > height * 0.8
+): string {
   // The centre line sits half a stroke inside the box.
   const w = width - stroke
   const h = height - stroke
@@ -117,8 +126,6 @@ function drawGlyph(char: string, x: number, y: number, width: number, height: nu
     case "0":
       return loop(pen, 0, 0, w, h, r).toString()
     case "1": {
-      // Narrow boxes get a plain stem; wide ones a foot, so the box stays filled.
-      const hasFoot = width > height * 0.8
       const stem = hasFoot ? w * 0.54 : w
       const drop = h * 0.2
       // Start outside the box: the clip then cuts the flag off vertically.
@@ -269,8 +276,14 @@ export function layoutNumerals(options: {
   return { glyphs, stroke, width: x - gap, height }
 }
 
-/** Lay numerals out at a fixed height with their natural proportions. */
-export function measureNumerals(text: string, height: number, weight = 0.26, aspect = 0.6): NumeralLayout {
+/** Lay numerals out at a fixed height with their natural proportions, or all equally wide when tabular. */
+export function measureNumerals(
+  text: string,
+  height: number,
+  weight = 0.26,
+  aspect = 0.6,
+  isTabular = false
+): NumeralLayout {
   const unit = height * aspect
   const stroke = unit * weight
   const gap = stroke * 0.62
@@ -278,14 +291,14 @@ export function measureNumerals(text: string, height: number, weight = 0.26, asp
 
   const glyphs = [...text].map((char) => {
     const isRing = char === "°"
-    const width = char === ":" ? stroke : isRing ? unit * 0.46 : (UNIT_WIDTHS[char] ?? 1) * unit
+    const width = char === ":" ? stroke : isRing ? unit * 0.46 : (isTabular ? 1 : UNIT_WIDTHS[char] ?? 1) * unit
     const glyph = {
       char,
       x,
       y: 0,
       width,
       height,
-      path: drawGlyph(char, x, 0, width, height, isRing ? stroke * 0.72 : stroke),
+      path: drawGlyph(char, x, 0, width, height, isRing ? stroke * 0.72 : stroke, isTabular),
     }
     x += width + gap
     return glyph

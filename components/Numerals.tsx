@@ -144,14 +144,16 @@ interface NumeralTextProps {
   className?: string
   weight?: number
   aspect?: number
+  /** Same width for every digit, so that a changing number never moves its surroundings. */
+  isTabular?: boolean
 }
 
 const REFERENCE_HEIGHT = 100
 
 /** Single-colour numerals that size with the surrounding font size (1em tall). */
-export function NumeralText({ text, className, weight, aspect }: NumeralTextProps) {
+export function NumeralText({ text, className, weight, aspect, isTabular }: NumeralTextProps) {
   const id = useId()
-  const layout: NumeralLayout = measureNumerals(text, REFERENCE_HEIGHT, weight, aspect)
+  const layout: NumeralLayout = measureNumerals(text, REFERENCE_HEIGHT, weight, aspect, isTabular)
 
   return (
     <svg

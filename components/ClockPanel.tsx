@@ -25,7 +25,7 @@ function getPeriod(hour: number): string {
 /** Isolated so that a tick re-renders these two digits and nothing else. */
 function Seconds() {
   const clock = useClock("second")
-  return <NumeralText text={clock.seconds} className="clock-seconds" />
+  return <NumeralText text={clock.seconds} className="clock-seconds" isTabular />
 }
 
 interface ClockPanelProps {
