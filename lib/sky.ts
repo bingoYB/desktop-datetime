@@ -248,6 +248,10 @@ export interface SkyPalette {
   inkFaint: string
   accent: string
   onAccent: string
+  weekend: string
+  moon: string
+  /** Temperature bars of the forecast. */
+  bar: string
   /** Background of the settings. */
   sheet: string
 }
@@ -295,24 +299,29 @@ export function getSkyPalette(
   const accentBase = isDark ? mix(low, horizon, horizonWeight / (lowWeight + horizonWeight || 1)) : low
   const accentChroma = Math.max(0.115 * Math.sqrt(grade.chroma), Math.hypot(accentBase[1], accentBase[2]))
 
+  const sky = stops.map(toHex) as SkyPalette["stops"]
   const ground = toHex(
     isDark
       ? withChroma(graded[1], 0.148 + daylight * 0.03, 0.016 + daylight * 0.008)
       : withChroma(graded[2], 0.945 + daylight * 0.025, 0.012)
   )
   const ink = toHex(withChroma(graded[1], isDark ? 0.965 : 0.23, isDark ? 0.006 : 0.03))
+  const accent = toHex(withChroma(accentBase, isDark ? 0.84 : 0.51, accentChroma))
 
   return {
     isDark,
-    stops: stops.map(toHex) as SkyPalette["stops"],
+    stops: sky,
     disc: toHex(lab(disc)),
     discOpacity: grade.chroma >= 0.8 ? 1 : isDark ? (grade.chroma >= 0.5 ? 0.3 : 0.16) : 0,
     ground,
     ink,
     inkSoft: toHex(withChroma(graded[1], isDark ? 0.765 : 0.45, isDark ? 0.018 : 0.03)),
     inkFaint: toHex(withChroma(graded[1], isDark ? 0.6 : 0.56, isDark ? 0.02 : 0.026)),
-    accent: toHex(withChroma(accentBase, isDark ? 0.84 : 0.51, accentChroma)),
+    accent,
     onAccent: toHex(withChroma(graded[0], isDark ? 0.2 : 0.99, isDark ? 0.05 : 0.004)),
+    weekend: mixHex(accent, 0.8, ink),
+    moon: isDark ? mixHex(ink, 0.88, sky[2]) : sky[0],
+    bar: mixHex(ink, 0.34, ground),
     sheet: mixHex(ink, 0.06, ground),
   }
 }

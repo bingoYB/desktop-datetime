@@ -18,6 +18,7 @@ import { useElementSize } from "@/hooks/useElementSize"
 import { useFullscreen } from "@/hooks/useFullscreen"
 import { useSky } from "@/hooks/useSky"
 import type { WeatherData, WeatherStatus } from "@/hooks/useWeather"
+import { startContainerQueryFallback } from "@/lib/container-query-fallback"
 import { getLayoutMetrics, getPageLabel, packPages, type PanelId } from "@/lib/dashboard-layout"
 import { getAlmanac } from "@/lib/lunar-calendar"
 import { toChannels, type Coordinates } from "@/lib/sky"
@@ -53,6 +54,10 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
   const scene = weather?.today ? resolveWeatherScene(weather.today.icon) : "sunny"
   const sky = useSky(now, coordinates, scene, preferences.theme, location?.city?.timezone)
   const { palette } = sky
+
+  useEffect(() => {
+    if (!CSS.supports("container-type", "size")) void startContainerQueryFallback()
+  }, [])
 
   /* ---------------------------------------------------------- screens */
 
@@ -153,12 +158,16 @@ export function Dashboard({ now, weather, weatherStatus, coordinates, onRetryWea
     "--sky-3": palette.stops[2],
     "--sky-4": palette.stops[3],
     "--ground": palette.ground,
+    "--ground-rgb": toChannels(palette.ground),
     "--ink": palette.ink,
     "--ink-rgb": toChannels(palette.ink),
     "--ink-soft": palette.inkSoft,
     "--ink-faint": palette.inkFaint,
     "--accent": palette.accent,
     "--on-accent": palette.onAccent,
+    "--weekend": palette.weekend,
+    "--moon": palette.moon,
+    "--bar": palette.bar,
     "--sheet": palette.sheet,
     "--scale": metrics.scale,
     "--page-padding": `${metrics.padding}px`,

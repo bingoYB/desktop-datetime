@@ -2,6 +2,9 @@
 
 @plugin "tailwindcss-animate";
 
+/* It mentions at-rules that Tailwind would mistake for its own class names. */
+@source not "../lib/container-query-fallback.ts";
+
 /*
  * Power saving for long-running displays: no filters and no motion. Digits are
  * exempt because they draw once per change, not continuously.
